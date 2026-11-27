@@ -1,20 +1,38 @@
 ---
 name: most-important-details-for-spahost
-description: Project-specific target state for KornSW SpaHost, the generic WordPress SPA host (variant 4b). Load before any implementation in this repository.
+description: Project skill of KornSW SpaHost, the generic WordPress SPA host (variant 4b) - app folder and app.json, routing without rewrite rules, access levels, file delivery and caching, PWA metadata, host contract ALPHA 0.1.0 binding (appHost adapter, REST/UJMW, settings, endpoint mappings, provider filters), admin and ZIP upload, tests (php-wasm, WordPress Playground) and pitfalls. Load before any change in this repository.
 ---
 
 # KornSW SpaHost
 
-Status: design only; no plugin or SDK implementation yet.
+Read [WordPress SPA hosting](../wordpress-spa-hosting/SKILL.md) first and follow its upstream contracts; this skill owns only the concrete generic host. Human docs: `doc/architecture.md`, `doc/app-manifest.md`, `doc/api.md`, `doc/deployment.md`.
 
-Read [WordPress SPA hosting](../wordpress-spa-hosting/SKILL.md) first. Follow its upstream contracts; this skill owns only the concrete generic host.
+## Identity
 
-- Author KornSW; plugin name KornSW SpaHost; slug and entry file kornsw-spahost and kornsw-spahost.php. Admin menu SPA Host (KornSW), with settings convenience link on the plugin list.
-- Discover apps from an update-independent directory, proposed wp-content/applications/<app-id>/, each with app.json, index.html, assets and icons. Require safe server-level protection or storage outside webroot for protected files.
-- Stable app routes, public/member/restricted/admin access, separate catalog visibility, theme-free rendering, per-app PWA metadata and login return.
-- Provide UJMW host contract, per-user settings, configurable endpoint mappings and optional provider extension points. Reuse existing queue infrastructure; no new queue or business-specific subsystem.
-- Provide portable client integration with local settings fallback when no authenticated host exists. No silent fallback after server failures.
-- Admin configuration, catalog/launch shortcodes, validation and deployment instructions are planned. No service worker required by default.
-- Optional licensing integration is owned by its consumer/provider; do not redefine licensing or require it in core.
+Author KornSW; plugin KornSW SpaHost; slug / entry file `kornsw-spahost` / `kornsw-spahost.php`; namespace `KornSW\SpaHost`; prefix `kornsw_spahost_`; REST namespace `kornsw-spahost/v1`; admin menu "SPA Host (KornSW)" with settings link on the plugin list. Project language English.
 
-See [architecture](../../../doc/architecture.md). Exact APIs, manifest schema, storage and transport bindings remain TODOs.
+## Key facts
+
+- Apps: `wp-content/applications/<app-id>/` (or constant `KORNSW_SPAHOST_APPS_DIR`), each with `app.json` (schema 1, `Apps\AppManifest`) and entry HTML. Folder name = app id = URL segment. Hidden folders (`.upload-*`, `.trash-*`) are ignored by discovery.
+- Routing: `Http\AppRouter` on filter `do_parse_request` (priority 1), no rewrite rules; `/apps/x` -> 302 to `/apps/x/`; unknown / disabled / invalid apps fall through to WordPress. Requires pretty permalinks.
+- Every file goes through PHP (`Http\AppResponder`): HTML gets the inline `appHost` adapter (`assets/js/app-host.js`) and PWA tags, `no-store`; assets ETag + `no-cache`; generated `manifest.webmanifest`. The folder is blocked by `.htaccess` / `web.config`; `Admin\ProtectionCheck` verifies it via loopback.
+- Access: `Security\AccessPolicy` (public / member / restricted / admin; admins always; restricted without roles/capability = admins only) + filter `kornsw_spahost_access_decision`. Admin overrides in option `kornsw_spahost_settings[appOverrides]`.
+- Host contract: `HostContract\HostService` implements all ALPHA operations; settings only for logged-in users (user meta `kornsw_spahost_user_settings`, namespaces app id / `global` / `shared`); ResolveEndpoint = filter, then admin mappings, else `delegate`. Extending the shared contract needs explicit user approval (contract rule); provider-specific operations go through `kornsw_spahost_extension_operations`.
+- No licensing, queue or business logic in core. No service worker.
+
+## Pitfalls
+
+- WordPress slashes `$_SERVER` (`wp_magic_quotes`): always `wp_unslash()` header values (ETag comparison broke without it). `update_user_meta()` unslashes: `wp_slash()` JSON values before saving.
+- WP REST without `X-WP-Nonce` treats a logged-in cookie user as anonymous (CSRF protection) - expected.
+- WordPress Playground answers WordPress 404 pages with HTTP 200 and ignores `.htaccess` (self-test shows "EXPOSED") - test by content, not status.
+- Keep WordPress-free classes (AppManifest, RequestPath, HtmlInjector, AccessPolicy, SettingKeyPolicy, EndpointMappings, PackageLayout, PwaManifestBuilder, AppRouter::matchRoute) free of WordPress calls; they are unit-tested standalone.
+
+## Tests
+
+```bash
+cd tests/php-wasm && npm install          # once
+node tests/php-wasm/lint.mjs              # php -l with PHP 8.4 (WebAssembly)
+node tests/php-wasm/run.mjs tests/run-tests.php
+# E2E: start Playground as described in tests/e2e/spahost-e2e.py, then
+python tests/e2e/spahost-e2e.py <app.zip> http://127.0.0.1:9418/
+```

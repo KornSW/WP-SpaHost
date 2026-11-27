@@ -31,12 +31,12 @@ define('KORNSW_SPAHOST_URL', plugin_dir_url(__FILE__));
 define('KORNSW_SPAHOST_VERSION', get_file_data(__FILE__, ['Version' => 'Version'])['Version']);
 
 spl_autoload_register(function (string $className): void {
-  $namespacePrefix = 'KornSW\SpaHost\';
+  $namespacePrefix = 'KornSW\\SpaHost\\';
   if (strncmp($className, $namespacePrefix, strlen($namespacePrefix)) !== 0) {
     return;
   }
   $relativeClassName = substr($className, strlen($namespacePrefix));
-  $fileName = KORNSW_SPAHOST_DIR . 'src/' . str_replace('\', '/', $relativeClassName) . '.php';
+  $fileName = KORNSW_SPAHOST_DIR . 'src/' . str_replace('\\', '/', $relativeClassName) . '.php';
   if (is_readable($fileName)) {
     require_once $fileName;
   }
