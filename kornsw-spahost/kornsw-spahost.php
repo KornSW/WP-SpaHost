@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       KornSW SpaHost
- * Version: 0.0.0
+ * Version: 0.1.0
  * Update URI: https://raw.githubusercontent.com/KornSW/WP-SpaHost/master/doc/kornsw-spahost.update.json
  * Plugin URI: https://github.com/KornSW/WP-SpaHost
  * Description:       Generic host for single-page applications: discovers apps from wp-content/applications, serves them theme-free on stable routes with access control, PWA metadata and the UJMW host contract.
@@ -17,6 +17,13 @@ declare(strict_types=1);
 if (!defined('ABSPATH')) {
   exit;
 }
+
+
+/*************** SELF-UPDATE ***************/
+define( 'KSWKORNSWSPAHOSB9A2_SELF_UPDATE_DIAGNOSTICS', false );
+require_once __DIR__ . '/self-update.php';
+kswkornswspahosb9a2_bootstrap( __FILE__ );
+/*******************************************/
 
 define('KORNSW_SPAHOST_FILE', __FILE__);
 define('KORNSW_SPAHOST_DIR', plugin_dir_path(__FILE__));
