@@ -1,14 +1,14 @@
 {
   "name": "KornSW SpaHost",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "KornSW",
   "homepage": "https://github.com/KornSW/WP-SpaHost",
-  "download_url": "https://github.com/KornSW/WP-SpaHost/releases/download/v0.1.0/kornsw-spahost.zip",
+  "download_url": "https://github.com/KornSW/WP-SpaHost/releases/download/v0.2.0/kornsw-spahost.zip",
   "requires": "7.1",
   "requires_php": "8.4",
   "tested": "",
   "sections": {
     "description": "Generic host for single-page applications: discovers apps from wp-content/applications, serves them theme-free on stable routes with access control, PWA metadata and the UJMW host contract.",
-    "changelog": "<h4>Version 0.1.0</h4><ul><li>Initial plugin skeleton.</li></ul>"
+    "changelog": "<h4>Version 0.2.0</h4><ul><li>**New Feature:** Generic SPA host: apps from wp-content/applications/&lt;app-id&gt;/ with app.json, theme-free on /apps/&lt;app-id&gt;/ with access levels public / member / restricted / admin, login return, PWA manifest, admin page (overrides, ZIP upload, deployment status with direct-access self-test), catalog and launch shortcodes, and the UJMW host contract ALPHA 0.1.0 (globalThis.appHost: context, identity, endpoint mappings, per-user settings, provider filters)</li><li>**Fix:** Plugin autoloader namespace string (PHP syntax error)</li></ul>"
   }
 }

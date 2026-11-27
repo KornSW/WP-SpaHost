@@ -1,13 +1,13 @@
 {
-  "currentVersionWithSuffix": "0.1.0",
+  "currentVersionWithSuffix": "0.2.0",
   "releaseType": "",
-  "currentVersion": "0.1.0",
+  "currentVersion": "0.2.0",
   "currentMajor": 0,
-  "currentMinor": 1,
+  "currentMinor": 2,
   "currentFix": 0,
-  "previousVersion": "0.0.0",
-  "changeGrade": "initial",
-  "versionTimeInfo": "14:31:11",
+  "previousVersion": "0.1.0",
+  "changeGrade": "minor",
+  "versionTimeInfo": "15:21:38",
   "versionDateInfo": "2026-11-27",
-  "versionNotes": "- Initial plugin skeleton.\n"
+  "versionNotes": "- **New Feature:** Generic SPA host: apps from wp-content/applications/<app-id>/ with app.json, theme-free on /apps/<app-id>/ with access levels public / member / restricted / admin, login return, PWA manifest, admin page (overrides, ZIP upload, deployment status with direct-access self-test), catalog and launch shortcodes, and the UJMW host contract ALPHA 0.1.0 (globalThis.appHost: context, identity, endpoint mappings, per-user settings, provider filters)\n- **Fix:** Plugin autoloader namespace string (PHP syntax error)\n"
 }

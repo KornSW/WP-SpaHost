@@ -2,8 +2,13 @@
 
 ## Upcoming Changes
 
+*(none)*
+
+## v 0.2.0
+released **2026-11-27**, including:
  - **New Feature:** Generic SPA host: apps from wp-content/applications/<app-id>/ with app.json, theme-free on /apps/<app-id>/ with access levels public / member / restricted / admin, login return, PWA manifest, admin page (overrides, ZIP upload, deployment status with direct-access self-test), catalog and launch shortcodes, and the UJMW host contract ALPHA 0.1.0 (globalThis.appHost: context, identity, endpoint mappings, per-user settings, provider filters)
  - **Fix:** Plugin autoloader namespace string (PHP syntax error)
+
 
 ## v 0.1.0
 released **2026-11-27**, including:
