@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "kornsw-pocket-blocks",
+  "name": "Pocket Blocks",
+  "description": "Free self-contained SpaHost demo game",
+  "version": "0.1.0",
+  "entry": "index.html",
+  "access": "public",
+  "catalog": "hidden",
+  "hostContract": false,
+  "icon": "icon.svg",
+  "pwa": {
+    "name": "Pocket Blocks",
+    "shortName": "Blocks",
+    "display": "standalone",
+    "themeColor": "#101728",
+    "backgroundColor": "#101728",
+    "icons": [
+      {
+        "src": "icon.svg",
+        "sizes": "any",
+        "type": "image/svg+xml"
+      }
+    ]
+  }
+}
