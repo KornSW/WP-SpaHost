@@ -58,3 +58,7 @@ App JS ──appHost.invoke(op, req)──► POST /wp-json/kornsw-spahost/v1/ho
 - `tests/e2e/spahost-e2e.py` - end-to-end against WordPress Playground (upload, routing, caching, PWA, access levels, host contract); see the script header.
 
 Related: [deployment](deployment.md), [app manifest](app-manifest.md), [API](api.md), [requirements](requirements.md).
+
+## Planned opt-in offline delivery
+
+Per-app admin checkbox (default off); host-managed HTML injection, app-scoped service worker and versioned static precaching. Separate clean offline shell from authenticated bootstrap; last complete release starts offline and updates atomically online. The app owns local business data/database, synchronization and conflict resolution, offline license validation when applicable, and durable deferred service/job submission with retries, idempotency and authorization on reconnect. Static caching does not supply these capabilities. See [project skill](https://github.com/KornSW/WP-SpaHost/blob/master/.agents/skills/most-important-details-for-spahost/SKILL.md) and doc/work/backlog.md. Not implemented yet.
