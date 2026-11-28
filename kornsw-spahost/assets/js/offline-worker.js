@@ -166,7 +166,14 @@ self.addEventListener("fetch",event=>{
   if (!target.href.startsWith(scope)||target.origin!==self.location.origin) return;
   const relative=target.pathname.slice(new URL(scope).pathname.length);
   if (["kornsw-offline-access.json","kornsw-host-session.json","kornsw-offline-worker.js","kornsw-offline-inventory.json"].includes(relative)) return;
-  if (event.request.mode==="navigate"&&target.searchParams.get("kornsw-offline-online")==="1") return;
+  if (event.request.mode==="navigate"&&target.searchParams.get("kornsw-offline-online")==="1") {
+    event.respondWith((async()=>{
+      await verifyAccess();
+      // Network-only even while denied: the normal WordPress login or access-denied page is authoritative.
+      return fetch(event.request,{cache:"no-store"}).catch(()=>blocked());
+    })());
+    return;
+  }
   const key=target.origin+target.pathname;
   const navigation=event.request.mode==="navigate"&&(relative===""||key===url(CONFIG.entry)||(CONFIG.spaFallback&&!relative.split("/").pop().includes(".")));
   if (!known.has(key)&&!navigation) return;

@@ -28,3 +28,13 @@ try {
 }
 
 TestRun::check(OfflineDelivery::isReserved(OfflineDelivery::ACCESS), 'access probe must never be included as static package asset');
+
+
+$manifest = \KornSW\SpaHost\Apps\AppManifest::parse(['access'=>'member'], 'test', $errors);
+$make = static fn(bool $enabled, bool $offline, array $errors = []) => new \KornSW\SpaHost\Apps\HostedApp('test', sys_get_temp_dir(), $manifest, $errors, $enabled, 'member', [], null, 'listed', $offline);
+TestRun::equals('allowed', OfflineDelivery::accessState($make(true,true), static fn()=>true), 'authorized member offline');
+TestRun::equals('denied', OfflineDelivery::accessState($make(true,true), static fn()=>false), 'member permission denial is soft');
+TestRun::equals('retired', OfflineDelivery::accessState($make(true,false), static fn()=>true), 'admin opt-out retires');
+TestRun::equals('retired', OfflineDelivery::accessState($make(false,true), static fn()=>true), 'disabled app retires');
+TestRun::equals('retired', OfflineDelivery::accessState(null, static fn()=>true), 'deleted app retires');
+TestRun::equals('unknown', OfflineDelivery::accessState($make(true,true,['invalid']), static fn()=>true), 'invalid app configuration is not permanent revoke');

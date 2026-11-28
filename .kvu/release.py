@@ -466,6 +466,13 @@ def main() -> None:
     if not changes:
         changes = ["New revision without significant changes"]
 
+    # A release tag can exist even if the final metadata push failed.
+    # Never reuse a published or reserved version, including unmerged tags.
+    for tag in git("tag", "--list").splitlines():
+        match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)", tag.strip())
+        if match:
+            previous = max(previous, tuple(map(int, match.groups())))
+
     next_version_tuple, change_grade, ordered_changes = classify(changes, previous)
     next_version = version_string(next_version_tuple)
 
