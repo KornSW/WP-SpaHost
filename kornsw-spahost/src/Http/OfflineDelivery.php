@@ -15,27 +15,25 @@ final class OfflineDelivery {
   public const BOOT = 'kornsw-offline-bootstrap.js';
   public const SHELL = 'kornsw-offline-shell.html';
   public const INVENTORY = 'kornsw-offline-inventory.json';
+  public const HOST_CONFIG = 'kornsw-host-session.json';
   private const MAX_BYTES = 104857600;
   private const MAX_FILES = 3000;
 
   public function __construct(private readonly AppUrls $urls) {}
 
   public static function isReserved(string $path): bool {
-    return in_array($path, [self::WORKER, self::BOOT, self::SHELL, self::INVENTORY], true);
+    return in_array($path, [self::WORKER, self::BOOT, self::SHELL, self::INVENTORY, self::HOST_CONFIG], true);
   }
 
   public static function eligibility(HostedApp $app): ?string {
     if (!$app->isServable() || $app->access !== 'public') {
       return 'Offline startup requires an enabled public application.';
     }
-    // A public app can still be personalized by its host adapter or an access provider.
-    if ($app->manifest->hostContract) {
-      return 'Offline startup currently requires hostContract=false (no personalized host adapter).';
-    }
+    // Custom access providers may make public content conditional; never cache it automatically.
     if (has_filter(\KornSW\SpaHost\Security\AccessGuard::DECISION_FILTER)) {
       return 'Offline startup is unavailable with custom access filters.';
     }
-    foreach ([self::WORKER, self::BOOT, self::SHELL, self::INVENTORY] as $name) {
+    foreach ([self::WORKER, self::BOOT, self::SHELL, self::INVENTORY, self::HOST_CONFIG] as $name) {
       if (file_exists($app->directory . '/' . $name)) {
         return 'Reserved offline endpoint conflicts with a package file.';
       }
@@ -98,6 +96,12 @@ final class OfflineDelivery {
     if ($app->manifest->pwa['enabled'] && !HtmlInjector::hasLinkRel($html, 'manifest')) {
       $markup .= '<link rel="manifest" href="' . esc_attr($this->urls->getAppPath($app->id) . AppResponder::GENERATED_MANIFEST_NAME) . '">' . "\n";
     }
+    if ($app->manifest->hostContract) {
+      // Only a stable endpoint URL is embedded; all user-specific configuration stays network-only.
+      $config = json_encode(['bootstrapVersion' => '0.1.0', 'deferredConfigUrl' => $this->urls->getAppPath($app->id) . self::HOST_CONFIG], JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+      $adapter = (string)file_get_contents(KORNSW_SPAHOST_DIR . 'assets/js/app-host.js');
+      $markup .= '<script>window.kornswSpaHostConfig=' . $config . ";\n" . $adapter . "</script>\n";
+    }
     return HtmlInjector::injectIntoHead($html, $markup . $this->bootstrapMarkup($app));
   }
 
@@ -115,7 +119,7 @@ final class OfflineDelivery {
     }
     ksort($files, SORT_STRING);
     $worker = (string)file_get_contents(KORNSW_SPAHOST_DIR . 'assets/js/offline-worker.js');
-    return ['version' => hash('sha256', json_encode($files, JSON_THROW_ON_ERROR) . $worker),
+    return ['version' => hash('sha256', json_encode([$files, $app->manifest->entry, $app->manifest->spaFallback], JSON_THROW_ON_ERROR) . $worker),
       'files' => $files, 'spaFallback' => $app->manifest->spaFallback,
       'entry' => $app->manifest->entry, 'enabled' => true];
   }

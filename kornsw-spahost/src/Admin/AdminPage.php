@@ -237,7 +237,7 @@ final class AdminPage {
     echo '</form>';
 
     echo '<h2>' . esc_html__('Shortcodes', 'kornsw-spahost') . '</h2>';
-    echo '<p><code>[kornsw_spahost_catalog]</code> ' . esc_html__('lists the applications visible to the current visitor.', 'kornsw-spahost') . '<br>'
+    echo '<p><code>[kornsw_spahost_gallery]</code> / <code>[kornsw_spahost_catalog]</code> ' . esc_html__('lists the applications visible to the current visitor.', 'kornsw-spahost') . '<br>'
       . '<code>[kornsw_spahost_launch app="&lt;app-id&gt;" label="Start"]</code> ' . esc_html__('renders a start button (with login when required).', 'kornsw-spahost') . '</p>';
   }
 

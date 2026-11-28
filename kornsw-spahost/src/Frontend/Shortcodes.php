@@ -33,6 +33,7 @@ final class Shortcodes {
    */
   public function register(): void {
     add_shortcode('kornsw_spahost_catalog', [$this, 'renderCatalog']);
+    add_shortcode('kornsw_spahost_gallery', [$this, 'renderCatalog']);
     add_shortcode('kornsw_spahost_launch', [$this, 'renderLaunch']);
   }
 
@@ -40,6 +41,9 @@ final class Shortcodes {
    * @param array<string, string>|string $attributes
    */
   public function renderCatalog(array|string $attributes = []): string {
+    // Visibility depends on the current visitor. Never share a rendered member gallery via page cache.
+    if (!defined('DONOTCACHEPAGE')) { define('DONOTCACHEPAGE', true); }
+    if (!headers_sent()) { nocache_headers(); }
     $cards = '';
     foreach ($this->repository->all() as $app) {
       if (!$app->isServable() || $app->catalog === AppManifest::CATALOG_HIDDEN) {
@@ -49,7 +53,7 @@ final class Shortcodes {
       if ($decision !== AccessPolicy::ALLOW && $app->catalog !== AppManifest::CATALOG_TEASER) {
         continue;
       }
-      $cards .= '<li class="kornsw-spahost-card">' . $this->renderIcon($app)
+      $cards .= '<li class="kornsw-spahost-card">' . ($decision === AccessPolicy::ALLOW ? $this->renderIcon($app) : '')
         . '<div class="kornsw-spahost-card-body"><strong class="kornsw-spahost-card-title">' . esc_html($app->getName()) . '</strong>';
       if ($app->manifest !== null && $app->manifest->description !== '') {
         $cards .= '<p class="kornsw-spahost-card-description">' . esc_html($app->manifest->description) . '</p>';
@@ -113,7 +117,7 @@ final class Shortcodes {
       return '';
     }
     $printed = true;
-    return '<style>.kornsw-spahost-catalog{list-style:none;margin:0;padding:0;display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(16rem,1fr))}'
+    return '<style>.kornsw-spahost-catalog{list-style:none;margin:0;padding:0;display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr))}'
       . '.kornsw-spahost-card{display:flex;gap:1rem;align-items:flex-start;padding:1rem;border:1px solid rgba(0,0,0,.12);border-radius:.75rem}'
       . '.kornsw-spahost-card-icon{flex:0 0 auto;border-radius:.75rem}.kornsw-spahost-card-title{display:block;margin-bottom:.25rem}'
       . '.kornsw-spahost-card-description{margin:0 0 .75rem;font-size:.9em}'

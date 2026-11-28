@@ -22,6 +22,7 @@
     return;
   }
 
+  var deferredUrl = config.deferredConfigUrl;
   var nonce = config.restNonce;
   var allowedOperations = config.operations || [];
 
@@ -63,7 +64,7 @@
     return error;
   }
 
-  function invoke(operation, request) {
+  function invokeConfigured(operation, request) {
     if (allowedOperations.indexOf(operation) < 0) {
       var error = new Error("Operation not offered by this host: " + operation);
       error.name = "AppHostTransportError";
@@ -106,6 +107,48 @@
       });
   }
 
+  function unavailable(message, cause) {
+    var error = new Error(message);
+    error.name = "AppHostUnavailableError";
+    error.cause = cause;
+    return error;
+  }
+
+  function invoke(operation, request) {
+    // Offline is not an authorization decision. Never fabricate a successful response or local settings.
+    if (navigator.onLine === false) return Promise.reject(unavailable("Host is offline."));
+    if (!deferredUrl) return Promise.resolve().then(function () { return invokeConfigured(operation, request); }).catch(function (error) {
+      if (error instanceof TypeError) throw unavailable("Host transport unavailable.", error);
+      throw error;
+    });
+    // Each invocation gets current identity, nonce and capabilities; never persist them.
+    // Isolate overlapping invocations by serializing the session-config and operation pair.
+    var run = deferredQueue.catch(function () {}).then(function () {
+      return fetch(deferredUrl, {credentials:"same-origin", cache:"no-store", redirect:"error"})
+        .then(function (response) {
+          if (!response.ok) throw transportError(operation, response);
+          return response.json();
+        })
+        .then(function (live) {
+          if (!live || !Array.isArray(live.operations) || typeof live.serviceUrl !== "string") throw new Error("Invalid host session configuration.");
+          config = live;
+          nonce = live.restNonce;
+          allowedOperations = live.operations;
+          return invokeConfigured(operation, request);
+        }).catch(function (error) {
+          if (error instanceof TypeError) throw unavailable("Host transport unavailable.", error);
+          throw error;
+        }).finally(function () {
+          config = {bootstrapVersion:"0.1.0"};
+          nonce = null;
+          allowedOperations = [];
+        });
+    });
+    deferredQueue = run;
+    return run;
+  }
+
+  var deferredQueue = Promise.resolve();
   var appHost = Object.freeze({
     bootstrapVersion: config.bootstrapVersion,
     invoke: invoke

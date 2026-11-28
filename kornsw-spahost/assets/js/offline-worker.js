@@ -16,13 +16,14 @@ async function complete(cache) {
   for (const path of Object.keys(CONFIG.files)) if (!(await cache.match(url(path)))) return false;
   return true;
 }
-self.addEventListener("install", event => {
-  if (!CONFIG.enabled) { event.waitUntil(self.skipWaiting()); return; }
-  event.waitUntil((async () => {
+let preparing = null;
+async function prepare() {
+  if (preparing) return preparing;
+  preparing = (async () => {
     const cache = await caches.open(cacheName);
+    if (await complete(cache)) return;
+    await cache.delete(marker);
     try {
-      if (await complete(cache)) return;
-      await cache.delete(marker);
       for (const [path, expected] of Object.entries(CONFIG.files)) {
         const address = url(path);
         const response = await fetch(address, {cache:"no-store", credentials:"omit", redirect:"error"});
@@ -31,9 +32,13 @@ self.addEventListener("install", event => {
         await cache.put(address, response);
       }
       await cache.put(marker, new Response(JSON.stringify({version:CONFIG.version}), {headers:{"Content-Type":"application/json"}}));
-      // Do not skipWaiting: old tabs keep their old complete version until closed.
     } catch (error) { await caches.delete(cacheName); throw error; }
-  })());
+  })().finally(()=>{preparing=null;});
+  return preparing;
+}
+self.addEventListener("install", event => {
+  if (!CONFIG.enabled) { event.waitUntil(self.skipWaiting()); return; }
+  event.waitUntil(prepare());
 });
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
@@ -44,7 +49,12 @@ self.addEventListener("activate", event => {
   })());
 });
 self.addEventListener("message", event => {
-  if (event.data?.type !== "KORNSW_OFFLINE_STATUS" || !event.ports[0]) return;
+  if (!event.ports[0]) return;
+  if (event.data?.type === "KORNSW_OFFLINE_REPAIR" && CONFIG.enabled) {
+    event.waitUntil(prepare().then(()=>event.ports[0].postMessage({ready:true,version:CONFIG.version}),()=>event.ports[0].postMessage({ready:false,error:"Offline repair failed"})));
+    return;
+  }
+  if (event.data?.type !== "KORNSW_OFFLINE_STATUS") return;
   event.waitUntil((async () => {
     let ready = false;
     try { ready = CONFIG.enabled && await complete(await caches.open(cacheName)); } catch {}
@@ -56,6 +66,7 @@ self.addEventListener("fetch", event => {
   const target = new URL(event.request.url);
   if (!target.href.startsWith(scope) || target.origin !== self.location.origin) return;
   const relative = target.pathname.slice(new URL(scope).pathname.length);
+  if (relative === "kornsw-host-session.json" || relative === "kornsw-offline-worker.js" || relative === "kornsw-offline-inventory.json") return;
   const key = target.origin + target.pathname;
   const known = Object.keys(CONFIG.files).some(path => url(path) === key);
   const navigation = event.request.mode === "navigate" && (relative === "" || key === url(CONFIG.entry) || (CONFIG.spaFallback && !relative.split("/").pop().includes(".")));
@@ -63,7 +74,14 @@ self.addEventListener("fetch", event => {
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
     // Queries on static asset URLs are only cache-busters; no dynamic endpoints are included.
-    if (!(await cache.match(marker))) return fetch(event.request);
+    if (navigation && !(await complete(cache))) {
+      await cache.delete(marker);
+      return fetch(event.request).catch(()=>new Response("Offline installation is incomplete. Reconnect and reopen the app.",{status:503,headers:{"Content-Type":"text/plain"}}));
+    }
+    if (!(await cache.match(marker))) {
+      if (navigation) return fetch(event.request).catch(()=>new Response("Offline installation is incomplete. Reconnect and reopen the app.",{status:503,headers:{"Content-Type":"text/plain"}}));
+      return fetch(event.request).catch(()=>new Response("Offline installation incomplete.",{status:503,headers:{"Content-Type":"text/plain"}}));
+    }
     const hit = await cache.match(navigation ? shell : key);
     if (hit) return hit;
     // Never mix assets from an incomplete old release with a new server release.

@@ -43,6 +43,13 @@ final class HostBootstrap {
   }
 
   private function buildAdapterScript(HostedApp $app): string {
+    $configJson = (string)wp_json_encode($this->buildSessionConfig($app), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES);
+    $adapter = (string)file_get_contents(KORNSW_SPAHOST_DIR . 'assets/js/app-host.js');
+    return '<script>/* KornSW SpaHost: host contract adapter */window.kornswSpaHostConfig=' . $configJson . ";\n" . $adapter . "</script>\n";
+  }
+
+  /** Live, request-specific configuration. Never put this response into an offline cache. */
+  public function buildSessionConfig(HostedApp $app): array {
     $appUrl = $this->urls->getAppUrl($app->id);
     $isLoggedIn = is_user_logged_in();
     $config = [
@@ -60,9 +67,7 @@ final class HostBootstrap {
       $config['restNonce'] = wp_create_nonce('wp_rest');
       $config['nonceRefreshUrl'] = admin_url('admin-ajax.php?action=rest-nonce');
     }
-    $configJson = (string)wp_json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES);
-    $adapter = (string)file_get_contents(KORNSW_SPAHOST_DIR . 'assets/js/app-host.js');
-    return '<script>/* KornSW SpaHost: host contract adapter */window.kornswSpaHostConfig=' . $configJson . ";\n" . $adapter . "</script>\n";
+    return $config;
   }
 
   private function buildPwaMarkup(HostedApp $app, string $html): string {

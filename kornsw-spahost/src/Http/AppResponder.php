@@ -31,6 +31,23 @@ final class AppResponder {
       $this->sendErrorPage(404, __('Not found', 'kornsw-spahost'), __('The application is not available.', 'kornsw-spahost'), $app);
       return;
     }
+    if ($relativePath === OfflineDelivery::HOST_CONFIG) {
+      // Authorized by AppRouter. Never precached, even for a public app.
+      if (!$manifest->hostContract) {
+        $this->sendErrorPage(404, 'Not found', 'Host adapter disabled.', $app);
+        return;
+      }
+      if (!defined('DONOTCACHEPAGE')) { define('DONOTCACHEPAGE', true); }
+      status_header(200);
+      nocache_headers();
+      header('Cache-Control: private, no-store, max-age=0');
+      header('Content-Type: application/json; charset=utf-8');
+      header('X-Content-Type-Options: nosniff');
+      if (!$this->isHeadRequest()) {
+        echo wp_json_encode($this->bootstrap->buildSessionConfig($app));
+      }
+      return;
+    }
     if (OfflineDelivery::isReserved($relativePath)) {
       (new OfflineDelivery($this->urls))->serveResource($app, $relativePath);
       return;

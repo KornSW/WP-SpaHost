@@ -34,7 +34,8 @@
     const channel = new MessageChannel();
     const reply = new Promise(resolve => { const timer = setTimeout(()=>resolve({ready:false,error:"Status unavailable"}),5000); channel.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data)}; });
     active.postMessage({type:"KORNSW_OFFLINE_STATUS"}, [channel.port2]);
-    publish(await reply);
+    const result = await reply;
+    publish({error:null,...result});
     publish({updatePending:!!reg.waiting});
   }
   async function start() {
@@ -48,7 +49,16 @@
     reg.addEventListener("updatefound",watch); watch();
     navigator.serviceWorker.addEventListener("controllerchange",()=>status(reg).catch(()=>{}));
     await status(reg);
-    const update = async () => { try { await reg.update(); await status(reg); } catch {} };
+    const update = async () => {
+      try { await reg.update(); } catch {}
+      await status(reg);
+      if (!state.ready && navigator.onLine && navigator.serviceWorker.controller?.scriptURL === workerUrl && !reg.waiting && !reg.installing) {
+        const channel = new MessageChannel();
+        const result = new Promise(resolve=>{const t=setTimeout(()=>resolve({ready:false,error:"Repair timed out"}),120000);channel.port1.onmessage=e=>{clearTimeout(t);resolve(e.data)};});
+        navigator.serviceWorker.controller.postMessage({type:"KORNSW_OFFLINE_REPAIR"},[channel.port2]);
+        publish(await result);
+      }
+    };
     window.addEventListener("online",update);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden) update();});
     if (navigator.onLine) update();
