@@ -36,3 +36,14 @@ node tests/php-wasm/run.mjs tests/run-tests.php
 # E2E: start Playground as described in tests/e2e/spahost-e2e.py, then
 python tests/e2e/spahost-e2e.py <app.zip> http://127.0.0.1:9418/
 ```
+
+## Next local development discussion: opt-in host-managed offline PWA (TODO)
+
+At the next relevant local implementation session, proactively tell the owner this feature is planned and ask whether to implement it now. The existing 'No service worker' fact describes current implementation, not a permanent non-goal.
+
+- Add per-app registration/admin override checkbox 'Enable offline startup' (default off), independent of installability. Define config and override precedence; disabling must safely retire the generated worker and its caches.
+- Inject registration/bootstrap during delivery without changing source files; generate app-scoped service worker. Handle HTTPS, CSP, subpaths and existing workers without silently replacing them.
+- Precache complete allowlisted static resources with content hashes and immutable release identifier; use clean non-personalized offline shell, never the existing personalized HTML with identity, tokens or REST nonce. Exclude API responses, login redirects and private data. Public apps first; protected offline caching requires separately approved access policy and security tests.
+- Start last complete local release immediately; online update check, stage and verify required files before activation, retain previous release on failure, avoid mixed versions, prefer safe next-launch activation. Request persistent storage where supported, show verified readiness, handle eviction and app-specific cleanup.
+- The app owns local business data/database, synchronization and conflict resolution, offline license validation when applicable, and durable deferred service/job submission with retries, idempotency and authorization on reconnect. Static caching does not supply these capabilities.
+- Test installed cold launches in airplane mode, online preparation, deep links, interrupted updates, rollback, disable/uninstall, scope isolation, eviction and private-data exclusion on iOS/iPadOS, Android, macOS and desktop browsers. See doc/work/backlog.md.
