@@ -4,6 +4,11 @@
 
 *(none)*
 
+## v 0.2.4
+released **2026-11-28**, including:
+ - docs: define portable SPA package and provider-neutral licenses directory
+
+
 ## v 0.2.3
 released **2026-11-28**, including:
  - New revision without significant changes

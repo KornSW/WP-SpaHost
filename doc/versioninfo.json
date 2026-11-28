@@ -1,13 +1,13 @@
 {
-  "currentVersionWithSuffix": "0.2.3",
+  "currentVersionWithSuffix": "0.2.4",
   "releaseType": "",
-  "currentVersion": "0.2.3",
+  "currentVersion": "0.2.4",
   "currentMajor": 0,
   "currentMinor": 2,
-  "currentFix": 3,
-  "previousVersion": "0.2.2",
+  "currentFix": 4,
+  "previousVersion": "0.2.3",
   "changeGrade": "fix",
-  "versionTimeInfo": "11:40:28",
+  "versionTimeInfo": "11:47:05",
   "versionDateInfo": "2026-11-28",
-  "versionNotes": "- New revision without significant changes\n"
+  "versionNotes": "- docs: define portable SPA package and provider-neutral licenses directory\n"
 }
