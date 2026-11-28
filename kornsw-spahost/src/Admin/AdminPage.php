@@ -43,6 +43,7 @@ final class AdminPage {
     add_filter('plugin_action_links_' . plugin_basename(KORNSW_SPAHOST_FILE), [$this, 'addSettingsLink']);
     add_action('admin_post_kornsw_spahost_save_apps', [$this, 'handleSaveApps']);
     add_action('admin_post_kornsw_spahost_upload', [$this, 'handleUpload']);
+    add_action('admin_post_kornsw_spahost_install_demo', [$this, 'handleInstallDemo']);
     add_action('admin_post_kornsw_spahost_delete', [$this, 'handleDelete']);
     add_action('admin_post_kornsw_spahost_save_settings', [$this, 'handleSaveSettings']);
     add_action('admin_post_kornsw_spahost_recheck', [$this, 'handleRecheck']);
@@ -224,6 +225,15 @@ final class AdminPage {
     submit_button(__('Upload and install', 'kornsw-spahost'));
     echo '</form>';
 
+    echo '<h2>' . esc_html__('Bundled demo games', 'kornsw-spahost') . '</h2>';
+    echo '<p>' . esc_html__('Install a free, self-contained demo. Existing applications are never overwritten. Demo games are hidden from the catalog initially.', 'kornsw-spahost') . '</p>';
+    echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+    echo '<input type="hidden" name="action" value="kornsw_spahost_install_demo">';
+    wp_nonce_field('kornsw_spahost_install_demo');
+    echo '<select name="demo"><option value="kornsw-pocket-blocks">Pocket Blocks</option><option value="kornsw-code-breaker">Code Breaker</option></select> ';
+    submit_button(__('Install demo game', 'kornsw-spahost'), 'secondary', 'submit', false);
+    echo '</form>';
+
     echo '<h2>' . esc_html__('Shortcodes', 'kornsw-spahost') . '</h2>';
     echo '<p><code>[kornsw_spahost_catalog]</code> ' . esc_html__('lists the applications visible to the current visitor.', 'kornsw-spahost') . '<br>'
       . '<code>[kornsw_spahost_launch app="&lt;app-id&gt;" label="Start"]</code> ' . esc_html__('renders a start button (with login when required).', 'kornsw-spahost') . '</p>';
@@ -343,6 +353,50 @@ final class AdminPage {
       $count++;
     }
     $this->redirectWithNotice('apps', 'success', sprintf(__('%d application(s) saved.', 'kornsw-spahost'), $count));
+  }
+
+  /**
+   * Installs an allowlisted bundled demo through the regular ZIP installer.
+   */
+  public function handleInstallDemo(): void {
+    $this->guard('kornsw_spahost_install_demo');
+    $demo = sanitize_key(wp_unslash((string)($_POST['demo'] ?? '')));
+    if (!in_array($demo, ['kornsw-pocket-blocks', 'kornsw-code-breaker'], true)) {
+      $this->redirectWithNotice('apps', 'error', __('Unknown demo game.', 'kornsw-spahost'));
+    }
+    if (!class_exists(\ZipArchive::class)) {
+      $this->redirectWithNotice('apps', 'error', __('The PHP zip extension is required.', 'kornsw-spahost'));
+    }
+    $source = dirname(KORNSW_SPAHOST_FILE) . '/assets/demos/' . $demo;
+    $temporary = wp_tempnam($demo . '.zip');
+    if (!$temporary) {
+      $this->redirectWithNotice('apps', 'error', __('Cannot create temporary package.', 'kornsw-spahost'));
+    }
+    $result = ['appId' => null, 'errors' => ['Cannot create demo package.']];
+    try {
+      $zip = new \ZipArchive();
+      if ($zip->open($temporary, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true) {
+        $complete = true;
+        foreach (['app.json', 'index.html', 'icon.svg'] as $name) {
+          if (!is_file($source . '/' . $name) || !$zip->addFile($source . '/' . $name, $name)) {
+            $complete = false;
+          }
+        }
+        $closed = $zip->close();
+        if ($complete && $closed) {
+          $result = $this->installer->installFromZip($temporary, $demo . '.zip', false);
+        }
+      }
+    } finally {
+      if (is_file($temporary)) {
+        unlink($temporary);
+      }
+    }
+    $this->repository->reset();
+    if (count($result['errors']) > 0) {
+      $this->redirectWithNotice('apps', 'error', implode(' ', $result['errors']));
+    }
+    $this->redirectWithNotice('apps', 'success', sprintf(__('Demo installed: %s', 'kornsw-spahost'), $this->urls->getAppUrl((string)$result['appId'])));
   }
 
   /**
