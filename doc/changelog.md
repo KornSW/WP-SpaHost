@@ -4,6 +4,11 @@
 
 *(none)*
 
+## v 0.2.3
+released **2026-11-28**, including:
+ - New revision without significant changes
+
+
 ## v 0.2.2
 released **2026-11-28**, including:
  - docs: backlog opt-in offline PWA hosting

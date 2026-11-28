@@ -1,13 +1,13 @@
 {
-  "currentVersionWithSuffix": "0.2.2",
+  "currentVersionWithSuffix": "0.2.3",
   "releaseType": "",
-  "currentVersion": "0.2.2",
+  "currentVersion": "0.2.3",
   "currentMajor": 0,
   "currentMinor": 2,
-  "currentFix": 2,
-  "previousVersion": "0.2.1",
+  "currentFix": 3,
+  "previousVersion": "0.2.2",
   "changeGrade": "fix",
-  "versionTimeInfo": "11:40:15",
+  "versionTimeInfo": "11:40:28",
   "versionDateInfo": "2026-11-28",
-  "versionNotes": "- docs: backlog opt-in offline PWA hosting\n- docs: plan opt-in offline PWA implementation\n- docs: plan opt-in offline PWA implementation\n"
+  "versionNotes": "- New revision without significant changes\n"
 }
