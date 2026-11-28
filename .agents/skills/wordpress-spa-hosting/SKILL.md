@@ -34,3 +34,28 @@ The host can provide offline startup of static application resources; the applic
 Use HTTPS (or a supported secure local context), relative/base-aware resources and a self-contained build; external resources and existing service workers require explicit compatibility checks. Do not cache authenticated HTML containing user context, nonces or tokens, login redirects, API responses or private data automatically. For member apps, require a separately agreed offline access policy; keep protected offline caching disabled until supported safely. Offline readiness must be verified after initial online installation/start, not assumed from the icon or manifest. Browser persistence is best effort, not guaranteed; request persistent storage where supported and report actual readiness. Applies to iOS/iPadOS, Android, macOS and desktop browsers supporting the required APIs. No host contract expansion is needed.
 
 See [concrete implementation and backlog](https://github.com/KornSW/WP-SpaHost/blob/master/.agents/skills/most-important-details-for-spahost/SKILL.md). This is target behavior, not evidence of a released feature.
+
+
+## Portable SPA distribution package (target standard)
+
+Standardize the sender; tolerate known archive layouts on the receiver. The application root contains the existing schema-1 app.json, its declared relative HTML entry (default index.html), all production assets and required icons. All paths must work below the app base URL. Optional `licenses/` directly below the application root is the reserved provider-neutral location for distributable offline license artifacts. Omit it when unused. No particular license issuer, filename extension, signature format or licensing API is required by this hosting standard.
+
+```text
+app.json
+index.html
+assets/
+icon-256.png
+licenses/             # optional, distributable artifacts only
+```
+
+For npm-based projects targeting generic WordPress hosting (4b), provide `npm run spa-bundle` in the frontend package (document its working directory). It builds production assets, copies/generates app.json and required icons and explicitly approved license files, validates the root/entry and relative assets, and emits an upload-ready ZIP (app.json at archive root) to a documented artifacts directory, preferably <app-id>-<version>-spa.zip. Print its path. Non-npm projects may use an equivalent documented build command. Reuse the same production build as other deliverables; no manual repacking. When release automation exists, publish this artifact. Do not require npm pack or use package.json as an app.json substitute.
+
+Receiver target: accept ZIP, npm .tgz and .tar.gz containing a finished build. Detect actual format, support root and single wrapper as before, and bounded root discovery including package/ and package/dist/ (also package/static/). Require exactly one valid application root; reject ambiguity and explain candidate paths, missing manifest/entry and remediation. Never run npm install, build scripts or any executable package content on the host. Install only the validated root, not unrelated archive contents. Secure staging, path/size/count/depth limits, no links, traversal, special entries or server-executable files; validate before atomic replacement. Check deployed host support; until importer extension ships, canonical root ZIP remains the compatible path.
+
+### Optional licensing assets and offline runtime
+
+The licenses/ folder is part of the distributable static build, not a secret store. Only include artifacts intentionally authorized for distribution to every recipient of that package (e.g. published free/welcome grants). Assume any browser-delivered asset can be copied. No private signing keys, credentials, subscription secrets, personal/account-specific licenses or installation-bound grants in shared archives. Never auto-enumerate or expose a directory of private licenses. The app knows the shipped filenames (or supplies its own static inventory); the host treats permitted files as opaque resources, preserving paths and bytes and including explicitly distributable required files in the opt-in offline precache. Do not invent a generic license validator or issuer integration.
+
+For offline-capable licensed applications, plan app-owned local storage of the original signed license artifact (namespaced localStorage or IndexedDB, as appropriate), independently of the service-worker asset cache. Import/acquire while online or via explicit offline file import; verify locally using independently trusted keys and applicable claims/time/subject policy on startup and feature use. Never trust a cached boolean, client-supplied key or unverified grant. Handle expiry, deletion, storage eviction, logout/account changes and reconnect/revocation per the chosen license contract. Do not silently downgrade security on storage or network failure. Browser-only gates cannot protect confidential code or replace server-side authorization; require an explicit compatible trust model for paid offline browser use.
+
+At the next relevant local development discussion, proactively raise the package export/import standard and ask whether the app needs distributable license files and offline validation. This is target behavior; no new host communication methods are required.
