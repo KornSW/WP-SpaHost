@@ -114,7 +114,7 @@ final class AppRepository {
     if (is_string($override['catalog'])) {
       $catalog = $override['catalog'];
     }
-    return new HostedApp($folderName, $appDirectory, $manifest, $errors, (bool)$override['enabled'], $access, $roles, $capability, $catalog);
+    return new HostedApp($folderName, $appDirectory, $manifest, $errors, (bool)$override['enabled'], $access, $roles, $capability, $catalog, ($override['offline'] ?? false) === true);
   }
 
 }

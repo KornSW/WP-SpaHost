@@ -86,7 +86,7 @@ final class Settings {
     if (is_array($overrides) && isset($overrides[$appId]) && is_array($overrides[$appId])) {
       $override = $overrides[$appId];
     }
-    return array_merge(['enabled' => true, 'access' => null, 'roles' => null, 'capability' => null, 'catalog' => null], $override);
+    return array_merge(['enabled' => true, 'access' => null, 'roles' => null, 'capability' => null, 'catalog' => null, 'offline' => false], $override);
   }
 
   /**
@@ -107,7 +107,7 @@ final class Settings {
    *
    * @param list<string>|null $roles
    */
-  public function saveAppOverride(string $appId, bool $enabled, ?string $access, ?array $roles, ?string $capability, ?string $catalog): void {
+  public function saveAppOverride(string $appId, bool $enabled, ?string $access, ?array $roles, ?string $capability, ?string $catalog, bool $offline = false): void {
     if ($access !== null && !in_array($access, AppManifest::ACCESS_LEVELS, true)) {
       $access = null;
     }
@@ -124,6 +124,7 @@ final class Settings {
       'roles' => $roles,
       'capability' => $capability,
       'catalog' => $catalog,
+      'offline' => $offline,
     ];
     $this->write($values);
   }

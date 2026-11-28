@@ -23,7 +23,8 @@ final class HostedApp {
     public readonly string $access,
     public readonly array $roles,
     public readonly ?string $capability,
-    public readonly string $catalog
+    public readonly string $catalog,
+    public readonly bool $offlineRequested = false
   ) {
   }
 

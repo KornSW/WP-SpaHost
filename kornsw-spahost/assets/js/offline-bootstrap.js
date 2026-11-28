@@ -1,0 +1,57 @@
+/* Optional public static PWA support. Deliberately not part of appHost contract. */
+(function () {
+  "use strict";
+  const script = document.currentScript;
+  const workerUrl = new URL("kornsw-offline-worker.js", script.src).href;
+  const scope = new URL("./", script.src).href;
+  const state = {ready:false, version:null, persistent:null, updatePending:false, error:null};
+  function publish(values) {
+    Object.assign(state, values);
+    window.dispatchEvent(new CustomEvent("kornsw-offline-status", {detail:{...state}}));
+    if (badge) badge.textContent = state.error ? "Offline: " + state.error : state.updatePending ? "Update ready · close all app windows" : state.ready ? "Offline ready" : "Preparing offline…";
+  }
+  let badge = null;
+  function showBadge() {
+    badge = document.createElement("button");
+    badge.type = "button";
+    badge.textContent = "Preparing offline…";
+    badge.setAttribute("aria-live","polite");
+    badge.style.cssText = "position:fixed;bottom:8px;right:8px;z-index:2147483647;background:#24384b;color:white;border:1px solid #fff8;border-radius:6px;padding:6px 9px;font:12px system-ui;max-width:70vw";
+    badge.onclick = async () => {
+      try {
+        if (navigator.storage?.persist) publish({persistent:await navigator.storage.persist()});
+        alert("Offline ready: " + state.ready + "\nPersistent storage: " + state.persistent + "\nVersion: " + (state.version || "—") + "\n" + (state.error || ""));
+      } catch (e) { publish({error:String(e.message || e)}); }
+    };
+    document.body.append(badge);
+  }
+  window.kornswOfflineStatus = () => ({...state});
+  if (document.body) showBadge(); else document.addEventListener("DOMContentLoaded", showBadge, {once:true});
+  if (!window.isSecureContext || !navigator.serviceWorker || !window.caches || !crypto.subtle) { publish({error:"Secure browser context required"}); return; }
+  async function status(reg) {
+    const active = navigator.serviceWorker.controller;
+    if (!active || active.scriptURL !== workerUrl) { publish({ready:false}); return; }
+    const channel = new MessageChannel();
+    const reply = new Promise(resolve => { const timer = setTimeout(()=>resolve({ready:false,error:"Status unavailable"}),5000); channel.port1.onmessage=e=>{clearTimeout(timer);resolve(e.data)}; });
+    active.postMessage({type:"KORNSW_OFFLINE_STATUS"}, [channel.port2]);
+    publish(await reply);
+    publish({updatePending:!!reg.waiting});
+  }
+  async function start() {
+    // Never replace an application-owned or broader-scope worker.
+    const existing = await navigator.serviceWorker.getRegistration(scope);
+    if (existing && (existing.scope !== scope || [existing.active,existing.waiting,existing.installing].some(w=>w && w.scriptURL !== workerUrl))) throw Error("Existing service worker conflict");
+    const reg = existing || await navigator.serviceWorker.register(workerUrl,{scope,updateViaCache:"none"});
+    if (navigator.storage?.persisted) publish({persistent:await navigator.storage.persisted()});
+    if (navigator.storage?.persist && state.persistent === false) { try { publish({persistent:await navigator.storage.persist()}); } catch {} }
+    const watch = () => { if (reg.installing) reg.installing.addEventListener("statechange",()=>status(reg).catch(()=>{})); };
+    reg.addEventListener("updatefound",watch); watch();
+    navigator.serviceWorker.addEventListener("controllerchange",()=>status(reg).catch(()=>{}));
+    await status(reg);
+    const update = async () => { try { await reg.update(); await status(reg); } catch {} };
+    window.addEventListener("online",update);
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden) update();});
+    if (navigator.onLine) update();
+  }
+  start().catch(e=>publish({error:String(e.message||e)}));
+})();

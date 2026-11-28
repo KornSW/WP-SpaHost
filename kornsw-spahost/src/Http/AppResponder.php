@@ -31,6 +31,10 @@ final class AppResponder {
       $this->sendErrorPage(404, __('Not found', 'kornsw-spahost'), __('The application is not available.', 'kornsw-spahost'), $app);
       return;
     }
+    if (OfflineDelivery::isReserved($relativePath)) {
+      (new OfflineDelivery($this->urls))->serveResource($app, $relativePath);
+      return;
+    }
     if ($relativePath === '') {
       $relativePath = $manifest->entry;
     }
@@ -109,6 +113,9 @@ final class AppResponder {
   private function sendHtml(HostedApp $app, string $fileName): void {
     $html = (string)file_get_contents($fileName);
     $html = HtmlInjector::injectIntoHead($html, $this->bootstrap->buildHeadMarkup($app, $html));
+    if ($app->offlineRequested && OfflineDelivery::eligibility($app) === null) {
+      $html = HtmlInjector::injectIntoHead($html, (new OfflineDelivery($this->urls))->bootstrapMarkup($app));
+    }
 
     // Authenticated HTML must never land in a shared cache; it also carries a per-user REST nonce.
     if (!defined('DONOTCACHEPAGE')) {
@@ -160,6 +167,10 @@ final class AppResponder {
       return;
     }
     readfile($fileName);
+  }
+
+  public function serveOfflineWorker(?HostedApp $app, string $appId): void {
+    (new OfflineDelivery($this->urls))->serveWorker($app, $appId);
   }
 
   private function sendGeneratedManifest(HostedApp $app): void {
