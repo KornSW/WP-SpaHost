@@ -4,6 +4,13 @@
 
 *(none)*
 
+## v 0.2.2
+released **2026-11-28**, including:
+ - docs: backlog opt-in offline PWA hosting
+ - docs: plan opt-in offline PWA implementation
+ - docs: plan opt-in offline PWA implementation
+
+
 ## v 0.2.1
 released **2026-11-28**, including:
  - docs: plan opt-in host-managed offline PWA and consumer boundaries
