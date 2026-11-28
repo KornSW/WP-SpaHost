@@ -4,6 +4,11 @@
 
 *(none)*
 
+## v 0.2.7
+released **2026-11-28**, including:
+ - fix: provide raster PWA icons for bundled demo apps
+
+
 ## v 0.2.6
 released **2026-11-28**, including:
  - fix: finalize soft revoke lifecycle, regression tests and release tag collision handling
