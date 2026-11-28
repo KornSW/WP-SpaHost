@@ -26,3 +26,5 @@ try {
   foreach (glob($directory . '/*') as $file) unlink($file);
   rmdir($directory);
 }
+
+TestRun::check(OfflineDelivery::isReserved(OfflineDelivery::ACCESS), 'access probe must never be included as static package asset');
