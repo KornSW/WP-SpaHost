@@ -57,3 +57,7 @@ Reserve optional licenses/ at application root for opaque, explicitly distributa
 ## TODO: bundled demo game
 
 At the next relevant local development session propose an optional installable self-contained demo browser game as a reference package and end-to-end acceptance fixture. Use the portable package convention, local save data, opt-in host offline caching, update tests and storage-loss recovery. Provide an explicit admin install action; never overwrite user apps or silently publish. The free core demo must work without a licensing service; any optional licensing exercise is a separate explicitly configured test adapter, not a core dependency. See doc/work/backlog.md.
+
+## Bundled independent demo games
+
+The host ships small optional installable games. Keep game-specific rules and implementation in their own skills: [Pocket Blocks](../demo-pocket-blocks/SKILL.md), [Code Breaker](../demo-code-breaker/SKILL.md), [Jule](../demo-jule/SKILL.md). Load only the affected game skill; preserve independent extractability. Jule is planned until its rules and implementation are ready.
