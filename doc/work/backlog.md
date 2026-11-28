@@ -22,3 +22,9 @@ See [project skill](https://github.com/KornSW/WP-SpaHost/blob/master/.agents/ski
 - [ ] Document producer command npm run spa-bundle, canonical root ZIP, documented output path and validation. Preserve compatibility with current ZIP uploads.
 - [ ] Preserve optional licenses/ folder with distributable opaque files; include approved required artifacts in offline precache. No secrets or account-specific grants in shared packages; no host-side license engine.
 - [ ] Tests: real npm pack fixture, archive layouts, malformed and hostile inputs, old version retained on failure, license files byte-identical, offline launch with shipped assets. Verify upload in real WordPress.
+
+## Bundled demo application / reference test (proposed next iteration)
+
+- [ ] Proactively discuss with owner a tiny self-contained browser game, shipped as an optional installable demo package (canonical app.json + static assets, reproducible ZIP). Offer explicit admin install/update; do not overwrite existing user apps or auto-enable on public site.
+- [ ] Use it as an end-to-end acceptance fixture for upload, PWA installation, verified offline readiness, cold launch, local saves, updates and cache loss. No external assets or per-game backend.
+- [ ] Keep core demo playable without external services; optionally exercise a separate test licensing adapter/profile with explicitly configured test issuer or clearly labeled mock, never production credentials or implicit commercial dependency. Validate 24-hour signed artifact acquisition/renewal, random local installation identity, expiry/recovery and offline startup when the consumer integration exists. Core host remains issuer-neutral.
