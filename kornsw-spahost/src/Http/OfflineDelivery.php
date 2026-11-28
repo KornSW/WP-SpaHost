@@ -133,9 +133,17 @@ final class OfflineDelivery {
   }
 
   public function serveWorker(?HostedApp $app, string $appId): void {
-    // A disabled/deleted/denied app gets a retiring worker on the next successful online update.
+    // Only administrative removal retires the worker. A denied visitor must not receive the inventory.
     $config = ['enabled' => false];
-    if ($app !== null && $app->offlineRequested && self::eligibility($app) === null && (new AccessGuard())->decide($app) === AccessPolicy::ALLOW) {
+    if ($app !== null && $app->offlineRequested && $app->enabled) {
+      if (self::eligibility($app) !== null) {
+        $this->send(503, 'text/javascript; charset=utf-8', '// Offline configuration temporarily unavailable.');
+        return;
+      }
+      if ((new AccessGuard())->decide($app) !== AccessPolicy::ALLOW) {
+        $this->send(403, 'text/plain; charset=utf-8', 'Offline access denied.');
+        return;
+      }
       try {
         $config = $this->configuration($app);
       } catch (\Throwable $e) {
@@ -152,10 +160,22 @@ final class OfflineDelivery {
    * Only this explicit protocol is interpreted by clients as an access decision.
    */
   public function serveAccess(?HostedApp $app): void {
-    $allowed = $app !== null && $app->offlineRequested && self::eligibility($app) === null
-      && (new AccessGuard())->decide($app) === AccessPolicy::ALLOW;
-    $this->send($allowed ? 200 : 403, 'application/json; charset=utf-8',
-      json_encode(['protocol' => 'kornsw-offline-access/1', 'allowed' => $allowed], JSON_THROW_ON_ERROR));
+    $state = self::accessState($app, static fn (HostedApp $candidate): bool =>
+      (new AccessGuard())->decide($candidate) === AccessPolicy::ALLOW);
+    $status = match ($state) { 'allowed' => 200, 'unknown' => 503, default => 403 };
+    $this->send($status, 'application/json; charset=utf-8',
+      json_encode(['protocol' => 'kornsw-offline-access/1', 'allowed' => $state === 'allowed', 'state' => $state], JSON_THROW_ON_ERROR));
+  }
+
+  /** Pure classification of admin removal vs ordinary user denial; testable without WordPress. */
+  public static function accessState(?HostedApp $app, callable $isAllowed): string {
+    if ($app === null || !$app->offlineRequested || !$app->enabled) {
+      return 'retired';
+    }
+    if (self::eligibility($app) !== null) {
+      return 'unknown';
+    }
+    return $isAllowed($app) ? 'allowed' : 'denied';
   }
 
   public function serveResource(HostedApp $app, string $path): void {
