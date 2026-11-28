@@ -1,13 +1,13 @@
 {
-  "currentVersionWithSuffix": "0.2.4",
+  "currentVersionWithSuffix": "0.2.6",
   "releaseType": "",
-  "currentVersion": "0.2.4",
+  "currentVersion": "0.2.6",
   "currentMajor": 0,
   "currentMinor": 2,
-  "currentFix": 4,
-  "previousVersion": "0.2.3",
+  "currentFix": 6,
+  "previousVersion": "0.2.5",
   "changeGrade": "fix",
-  "versionTimeInfo": "11:47:05",
+  "versionTimeInfo": "13:25:49",
   "versionDateInfo": "2026-11-28",
-  "versionNotes": "- docs: define portable SPA package and provider-neutral licenses directory\n"
+  "versionNotes": "- fix: finalize soft revoke lifecycle, regression tests and release tag collision handling\n- feat: retain offline worker and static cache on soft revoke\n- docs: define authorized offline retention and simple online revocation\n- feat: authorize protected offline apps and revoke local cache on confirmed online denial\n- docs: describe offline-safe host and gallery; add inventory regression tests\n- feat: offline-safe lazy host session adapter, cold-start recovery and gallery shortcode\n- feat: opt-in public static offline delivery with versioned precache\n- docs: capture Jule crown-cap match rules and contextual risk strategy\n- feat: add Jule preview and preserve family rule handover\n- docs: separate independent demo game skills and capture Jule rule variants\n- feat: install bundled demo games through existing package installer\n- feat: add self-contained Pocket Blocks and Code Breaker demo applications\n- docs: plan lightweight browser licensing and bundled demo acceptance fixture\n- docs: plan lightweight browser licensing and bundled demo acceptance fixture\n- docs: plan portable archive importer and licensing asset convention\n- docs: plan portable archive importer and licensing asset convention\n- docs: plan portable archive importer and licensing asset convention\n- docs: plan portable archive importer and licensing asset convention\n"
 }

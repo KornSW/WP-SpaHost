@@ -4,6 +4,28 @@
 
 *(none)*
 
+## v 0.2.6
+released **2026-11-28**, including:
+ - fix: finalize soft revoke lifecycle, regression tests and release tag collision handling
+ - feat: retain offline worker and static cache on soft revoke
+ - docs: define authorized offline retention and simple online revocation
+ - feat: authorize protected offline apps and revoke local cache on confirmed online denial
+ - docs: describe offline-safe host and gallery; add inventory regression tests
+ - feat: offline-safe lazy host session adapter, cold-start recovery and gallery shortcode
+ - feat: opt-in public static offline delivery with versioned precache
+ - docs: capture Jule crown-cap match rules and contextual risk strategy
+ - feat: add Jule preview and preserve family rule handover
+ - docs: separate independent demo game skills and capture Jule rule variants
+ - feat: install bundled demo games through existing package installer
+ - feat: add self-contained Pocket Blocks and Code Breaker demo applications
+ - docs: plan lightweight browser licensing and bundled demo acceptance fixture
+ - docs: plan lightweight browser licensing and bundled demo acceptance fixture
+ - docs: plan portable archive importer and licensing asset convention
+ - docs: plan portable archive importer and licensing asset convention
+ - docs: plan portable archive importer and licensing asset convention
+ - docs: plan portable archive importer and licensing asset convention
+
+
 ## v 0.2.4
 released **2026-11-28**, including:
  - docs: define portable SPA package and provider-neutral licenses directory
