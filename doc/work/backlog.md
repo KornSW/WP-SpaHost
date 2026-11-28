@@ -35,3 +35,9 @@ See [project skill](https://github.com/KornSW/WP-SpaHost/blob/master/.agents/ski
 - [x] Independent game skills; Jule historical names and family-rule handover recorded.
 - [ ] Continue Jule in a dedicated session: confirm open rules in demo-jule skill, implement round/phase engine, offline computer players and local saves; test stick invariants and special throws.
 - [ ] Verify all three through real WordPress demo installation and installed offline PWA once host caching is implemented.
+
+## Offline robustness and gallery follow-up
+
+- [x] Implemented public-app opt-in, versioned static cache, clean shell, deferred host adapter with fresh session configuration, offline transport errors and cache repair attempt.
+- [x] Added kornsw_spahost_gallery alias, shared access/catalog policy, no protected teaser image requests, cache-control precautions.
+- [ ] Run real WordPress + installed browser cold-start tests (iOS/iPadOS/Android/macOS/Windows), host absent/online/offline/reconnected, staged update/retirement, cache eviction and gallery permissions. Confirm no personalized configuration in cache. Do not mark production-ready until verified.

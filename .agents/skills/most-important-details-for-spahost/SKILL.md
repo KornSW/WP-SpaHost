@@ -63,3 +63,7 @@ At the next relevant local development session propose an optional installable s
 The host ships small optional installable games. Keep game-specific rules and implementation in their own skills: [Pocket Blocks](../demo-pocket-blocks/SKILL.md), [Code Breaker](../demo-code-breaker/SKILL.md), [Jule](../demo-jule/SKILL.md). Load only the affected game skill; preserve independent extractability. Jule is planned until its rules and implementation are ready.
 
 Current demo set: all three have installable static source packages; Jule is explicitly a preview, not a complete game. See individual skills for implementation status.
+
+## Implemented offline and gallery behavior (verification pending)
+
+The older “No service worker” and planned-only descriptions above refer to historical state. Public opt-in static delivery now exists; hostContract=true is supported through a clean shell containing a deferred transport adapter, not a cached authenticated HTML page. The private session endpoint is fetched per call; errors distinguish unavailable transport from denial. Protected apps/custom access filters are excluded. App-owned code must tolerate absent host and failed optional calls without blocking local launch. Use [kornsw_spahost_gallery] or existing catalog alias; current access and catalog policy are evaluated per visitor. Exclude gallery pages from external full-page caches. Browser cold-start and real WordPress integration verification remain mandatory.

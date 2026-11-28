@@ -8,4 +8,6 @@ declare(strict_types=1);
 require __DIR__ . '/bootstrap.php';
 require __DIR__ . '/unit-tests.php';
 
+require __DIR__ . '/offline-tests.php';
+
 exit(TestRun::finish());

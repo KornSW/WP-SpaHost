@@ -42,3 +42,9 @@ Capabilities: `lifecycle`, `identity`, `authentication`, `endpoints`, plus `sett
 | `kornsw_spahost_app_ready` | action `($appId, $userId)` | App called `NotifyReady`. |
 
 Constant `KORNSW_SPAHOST_APPS_DIR` (wp-config.php) moves the applications folder.
+
+## Offline-safe host access
+
+For public apps opted into offline delivery, the cached shell injects a non-personalized deferred transport adapter if hostContract=true. It fetches current session configuration from the authorized, private no-store kornsw-host-session.json endpoint before each invocation; configuration, nonce, user identity and API responses are never precached. If the network is unavailable, calls reject with AppHostUnavailableError (transport failure), not a fabricated success or authorization outcome. The usual UJMW wrappers, capability checks and explicit denial behavior remain unchanged.
+
+Applications must feature-detect globalThis.appHost and catch invocation errors; optional host-dependent UI must not block local startup. Use explicit standalone/local settings for local features only, not as a substitute for failed authenticated operations. No automatic merging or replay of remote writes, no bypass of denial. On reconnect, re-evaluate live capabilities and identity; do not assume the old session still exists. The adapter is not a prerequisite for offline business logic.
