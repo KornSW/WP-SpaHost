@@ -1,13 +1,13 @@
 {
-  "currentVersionWithSuffix": "0.2.7",
+  "currentVersionWithSuffix": "0.2.8",
   "releaseType": "",
-  "currentVersion": "0.2.7",
+  "currentVersion": "0.2.8",
   "currentMajor": 0,
   "currentMinor": 2,
-  "currentFix": 7,
-  "previousVersion": "0.2.6",
+  "currentFix": 8,
+  "previousVersion": "0.2.7",
   "changeGrade": "fix",
-  "versionTimeInfo": "13:43:50",
+  "versionTimeInfo": "13:44:29",
   "versionDateInfo": "2026-11-28",
-  "versionNotes": "- fix: provide raster PWA icons for bundled demo apps\n"
+  "versionNotes": "- fix: consistent app-scoped iOS home screen icons online and offline\n"
 }

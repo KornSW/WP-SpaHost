@@ -4,6 +4,11 @@
 
 *(none)*
 
+## v 0.2.8
+released **2026-11-28**, including:
+ - fix: consistent app-scoped iOS home screen icons online and offline
+
+
 ## v 0.2.7
 released **2026-11-28**, including:
  - fix: provide raster PWA icons for bundled demo apps

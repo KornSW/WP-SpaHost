@@ -1,14 +1,14 @@
 {
   "name": "KornSW SpaHost",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "author": "KornSW",
   "homepage": "https://github.com/KornSW/WP-SpaHost",
-  "download_url": "https://github.com/KornSW/WP-SpaHost/releases/download/v0.2.7/kornsw-spahost.zip",
+  "download_url": "https://github.com/KornSW/WP-SpaHost/releases/download/v0.2.8/kornsw-spahost.zip",
   "requires": "7.1",
   "requires_php": "8.4",
   "tested": "",
   "sections": {
     "description": "Generic host for single-page applications: discovers apps from wp-content/applications, serves them theme-free on stable routes with access control, PWA metadata and the UJMW host contract.",
-    "changelog": "<h4>Version 0.2.7</h4><ul><li>fix: provide raster PWA icons for bundled demo apps</li></ul>"
+    "changelog": "<h4>Version 0.2.8</h4><ul><li>fix: consistent app-scoped iOS home screen icons online and offline</li></ul>"
   }
 }
