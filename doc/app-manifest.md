@@ -52,3 +52,7 @@ All paths are relative to the app folder; parent segments, hidden files and serv
 - Relative asset URLs (Vite: `base: "./"`), because the app runs below `/apps/<app-id>/`. The host redirects `/apps/<app-id>` to the trailing slash so relative URLs resolve.
 - No PHP or other server-side code; backend calls go to services resolved via `ResolveEndpoint` or configured in the app.
 - Apps share the origin with WordPress: prefix `localStorage` keys with the app id.
+
+## Reserved package directory (target standard)
+
+The optional licenses/ directory is relative to the app root and may contain only explicitly distributable license artifacts (provider-neutral, opaque to the host). It is not a private license store or a new required app.json property. Preserve paths and bytes; applications own their runtime license validation and storage. See [portable SPA distribution package](../.agents/skills/wordpress-spa-hosting/SKILL.md).
