@@ -12,3 +12,13 @@
 - [ ] Document app responsibilities: local data, synchronization/conflicts, offline licensing, deferred jobs/retry/idempotency/authorization. No new general host contract required.
 
 See [project skill](https://github.com/KornSW/WP-SpaHost/blob/master/.agents/skills/most-important-details-for-spahost/SKILL.md).
+
+## Portable SPA deployment packages and licensing assets
+
+- [ ] Next local planning session: proactively raise the approved packaging convention and importer work with the owner.
+- [ ] Accept ZIP, npm .tgz and .tar.gz, detect format from bytes, check PHP support and report missing capabilities.
+- [ ] Discover exactly one valid application root within bounded depth, including package/, package/dist/ and package/static/; reject missing/ambiguous roots with actionable diagnostics.
+- [ ] Secure extraction with traversal/link/special-file/executable/duplicate and resource-limit validation; atomic install/update; never run npm or build on server.
+- [ ] Document producer command npm run spa-bundle, canonical root ZIP, documented output path and validation. Preserve compatibility with current ZIP uploads.
+- [ ] Preserve optional licenses/ folder with distributable opaque files; include approved required artifacts in offline precache. No secrets or account-specific grants in shared packages; no host-side license engine.
+- [ ] Tests: real npm pack fixture, archive layouts, malformed and hostile inputs, old version retained on failure, license files byte-identical, offline launch with shipped assets. Verify upload in real WordPress.
