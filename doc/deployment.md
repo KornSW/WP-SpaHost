@@ -27,3 +27,7 @@ App HTML is sent `no-store, private` and defines `DONOTCACHEPAGE`; assets are `n
 ## Example: BG-Boerse (Börsen-Abenteuer)
 
 The static deliverable of the BG-Boerse repository (`static/`, built by `cd web && npm run build`) already contains `app.json` (id `bg-boerse`, access `public`, PWA). ZIP the *content* of `static/` (app.json in the ZIP root) and upload it; the game runs at `<home>/apps/bg-boerse/`. Single player only: LAN play needs the Windows host; the game keeps its save game in the browser's localStorage.
+
+## Planned package standard (not yet implemented by the importer)
+
+See [portable SPA distribution package](../.agents/skills/wordpress-spa-hosting/SKILL.md). Producers should provide npm run spa-bundle (or a documented equivalent), yielding a validated canonical ZIP containing app.json at root, the declared entry and complete production assets. Optional licenses/ holds only distributable opaque license artifacts; never secrets or account-specific grants. Future importer support: ZIP, npm .tgz, .tar.gz, bounded discovery of a unique app root, actionable diagnostics and secure atomic deployment. Until released, use the root ZIP supported above; no manual repacking should be needed once the producer command exists. WordPress never runs npm or compiles source.
