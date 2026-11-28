@@ -56,7 +56,7 @@ final class AppResponder {
       $relativePath = $manifest->entry;
     }
 
-    $fileName = $this->resolveFile($app, $relativePath);
+    $fileName = $this->resolveFile($app, $relativePath) ?? PwaIcons::bundledFile($app, $relativePath);
     if ($fileName === null && $relativePath === self::GENERATED_MANIFEST_NAME && $manifest->pwa['enabled'] === true) {
       $this->sendGeneratedManifest($app);
       return;
@@ -192,7 +192,7 @@ final class AppResponder {
 
   private function sendGeneratedManifest(HostedApp $app): void {
     $language = str_replace('_', '-', get_bloginfo('language'));
-    $manifest = PwaManifestBuilder::build($app->manifest, $this->urls->getAppPath($app->id), $language);
+    $manifest = PwaManifestBuilder::buildForApp($app, $this->urls->getAppPath($app->id), $language);
     $json = (string)wp_json_encode($manifest, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
     status_header(200);
     header('Content-Type: application/manifest+json; charset=utf-8');

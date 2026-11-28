@@ -8,6 +8,7 @@ use KornSW\SpaHost\Apps\HostedApp;
 use KornSW\SpaHost\Http\AppResponder;
 use KornSW\SpaHost\Http\AppUrls;
 use KornSW\SpaHost\Http\HtmlInjector;
+use KornSW\SpaHost\Http\PwaIcons;
 
 /**
  * Builds the markup injected at the start of an app's HTML head: the host contract transport adapter
@@ -37,7 +38,7 @@ final class HostBootstrap {
       $markup .= $this->buildAdapterScript($app);
     }
     if ($manifest->pwa['enabled'] === true) {
-      $markup .= $this->buildPwaMarkup($app, $html);
+      $markup .= self::buildPwaMarkup($app, $html, $this->urls->getAppPath($app->id));
     }
     return $markup;
   }
@@ -70,19 +71,15 @@ final class HostBootstrap {
     return $config;
   }
 
-  private function buildPwaMarkup(HostedApp $app, string $html): string {
+  public static function buildPwaMarkup(HostedApp $app, string $html, string $appPath): string {
     $manifest = $app->manifest;
-    $appPath = $this->urls->getAppPath($app->id);
     $markup = '';
     if (!HtmlInjector::hasLinkRel($html, 'manifest')) {
       $markup .= '<link rel="manifest" href="' . esc_attr($appPath . AppResponder::GENERATED_MANIFEST_NAME) . '">' . "\n";
     }
-    $appleTouchIcon = $manifest->pwa['appleTouchIcon'] ?? null;
-    if ($appleTouchIcon === null) {
-      $appleTouchIcon = $manifest->icon;
-    }
+    $appleTouchIcon = PwaIcons::appleTouchIcon($app);
     if ($appleTouchIcon !== null && !HtmlInjector::hasLinkRel($html, 'apple-touch-icon')) {
-      $markup .= '<link rel="apple-touch-icon" href="' . esc_attr($appPath . $appleTouchIcon) . '">' . "\n";
+      $markup .= '<link rel="apple-touch-icon" href="' . esc_attr(PwaIcons::pathUrl($appPath, $appleTouchIcon)) . '">' . "\n";
     }
     $themeColor = $manifest->pwa['themeColor'] ?? null;
     if ($themeColor !== null && !HtmlInjector::hasMetaName($html, 'theme-color')) {

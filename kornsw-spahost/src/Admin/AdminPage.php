@@ -379,7 +379,7 @@ final class AdminPage {
       $zip = new \ZipArchive();
       if ($zip->open($temporary, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true) {
         $complete = true;
-        foreach (['app.json', 'index.html', 'icon.svg'] as $name) {
+        foreach (['app.json', 'index.html', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'] as $name) {
           if (!is_file($source . '/' . $name) || !$zip->addFile($source . '/' . $name, $name)) {
             $complete = false;
           }

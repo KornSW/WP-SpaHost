@@ -186,3 +186,26 @@ TestRun::equals(null, PackageLayout::analyze(['a/app.json', 'b/x.js'], $errors),
 TestRun::equals(null, PackageLayout::analyze(['app.json', 'api.php'], $errors), 'php rejected');
 TestRun::equals(null, PackageLayout::analyze(['app.json', '../evil.js'], $errors), 'zip slip rejected');
 TestRun::equals(null, PackageLayout::analyze(['app.json', '.htaccess'], $errors), 'htaccess rejected');
+
+
+ // PWA raster icon compatibility: old demo installations need no reinstall.
+ if (!defined('KORNSW_SPAHOST_DIR')) {
+   define('KORNSW_SPAHOST_DIR', __DIR__ . '/../kornsw-spahost/');
+ }
+ foreach (['kornsw-pocket-blocks','kornsw-code-breaker','kornsw-jule'] as $demoId) {
+   $directory = KORNSW_SPAHOST_DIR . 'assets/demos/' . $demoId;
+   $raw = json_decode(file_get_contents($directory . '/app.json'), true);
+   unset($raw['pwa']['appleTouchIcon']);
+   $raw['pwa']['icons'] = [['src'=>'icon.svg','sizes'=>'any','type'=>'image/svg+xml']];
+   $legacyManifest = AppManifest::parse($raw, $demoId, $errors);
+   $legacyApp = new \KornSW\SpaHost\Apps\HostedApp($demoId, $directory, $legacyManifest, [], true, 'public', [], null, 'listed');
+   TestRun::equals('icon-180.png', \KornSW\SpaHost\Http\PwaIcons::appleTouchIcon($legacyApp), 'legacy demo Apple PNG: ' . $demoId);
+   $built = PwaManifestBuilder::buildForApp($legacyApp, '/blog/apps/' . $demoId . '/', 'de');
+   foreach ([180,192,512] as $size) {
+     $path = "icon-$size.png";
+     $file = \KornSW\SpaHost\Http\PwaIcons::bundledFile($legacyApp, $path);
+     TestRun::check($file !== null && getimagesize($file)[0] === $size && getimagesize($file)[1] === $size, 'real PNG dimensions: ' . $demoId . '/' . $path);
+     TestRun::check(in_array('/blog/apps/' . $demoId . '/' . $path, array_column($built['icons'], 'src'), true), 'app scoped icon URL: ' . $path);
+   }
+ }
+ TestRun::equals('/blog/apps/demo/my%20icons/a.png', \KornSW\SpaHost\Http\PwaIcons::pathUrl('/blog/apps/demo/', 'my icons/a.png'), 'encoded scoped icon path');

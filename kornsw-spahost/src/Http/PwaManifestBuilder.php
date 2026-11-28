@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KornSW\SpaHost\Http;
 
 use KornSW\SpaHost\Apps\AppManifest;
+use KornSW\SpaHost\Apps\HostedApp;
 
 /**
  * Builds the Web App Manifest of an application from the "pwa" block of its app.json. Each app gets its own
@@ -17,7 +18,11 @@ final class PwaManifestBuilder {
    * @param string $appBaseUrl Absolute path of the app with trailing slash, e.g. '/apps/bg-boerse/'.
    * @return array<string, mixed>
    */
-  public static function build(AppManifest $manifest, string $appBaseUrl, ?string $language): array {
+  public static function buildForApp(HostedApp $app, string $appBaseUrl, ?string $language): array {
+    return self::build($app->manifest, $appBaseUrl, $language, PwaIcons::extraIcons($app));
+  }
+
+  public static function build(AppManifest $manifest, string $appBaseUrl, ?string $language, array $extraIcons = []): array {
     $pwa = $manifest->pwa;
     $result = [
       'id' => $appBaseUrl,
@@ -43,12 +48,12 @@ final class PwaManifestBuilder {
       $result['background_color'] = $pwa['backgroundColor'];
     }
     $icons = [];
-    foreach ($pwa['icons'] ?? [] as $icon) {
-      $icon['src'] = $appBaseUrl . (RequestPath::normalize($icon['src']) ?? '');
+    foreach (array_merge($pwa['icons'] ?? [], $extraIcons) as $icon) {
+      $icon['src'] = PwaIcons::pathUrl($appBaseUrl, $icon['src']);
       $icons[] = $icon;
     }
     if (count($icons) === 0 && $manifest->icon !== null) {
-      $icons[] = ['src' => $appBaseUrl . (RequestPath::normalize($manifest->icon) ?? '')];
+      $icons[] = ['src' => PwaIcons::pathUrl($appBaseUrl, $manifest->icon)];
     }
     if (count($icons) > 0) {
       $result['icons'] = $icons;

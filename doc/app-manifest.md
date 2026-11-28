@@ -56,3 +56,7 @@ All paths are relative to the app folder; parent segments, hidden files and serv
 ## Reserved package directory (target standard)
 
 The optional licenses/ directory is relative to the app root and may contain only explicitly distributable license artifacts (provider-neutral, opaque to the host). It is not a private license store or a new required app.json property. Preserve paths and bytes; applications own their runtime license validation and storage. See [portable SPA distribution package](../.agents/skills/wordpress-spa-hosting/SKILL.md).
+
+## Home-screen raster icons (including iOS)
+
+Ship an app-specific opaque PNG Apple touch icon (180x180) and manifest PNG icons (192x192 and 512x512), preferably generated from the same SVG master. Declare pwa.appleTouchIcon and pwa.icons; SVG alone is not reliably supported for iOS home-screen icons. SpaHost prefers a suitable PNG when no explicit Apple icon is supplied. Both normal and clean offline HTML use the same PWA metadata, with encoded app-scoped paths. The three bundled demos have matching PNGs; older installed demo copies with their original unchanged SVG receive the same PNGs through the authorized app route without reinstall. The virtual resources are included in offline inventory. Existing installed home-screen shortcuts may retain a cached icon; remove and re-add after the updated app version becomes active. No automatic SVG rasterizer is assumed for arbitrary uploaded applications.

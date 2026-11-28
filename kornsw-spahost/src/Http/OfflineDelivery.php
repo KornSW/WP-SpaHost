@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KornSW\SpaHost\Http;
 
 use KornSW\SpaHost\Apps\HostedApp;
+use KornSW\SpaHost\HostContract\HostBootstrap;
 use KornSW\SpaHost\Security\AccessGuard;
 use KornSW\SpaHost\Security\AccessPolicy;
 
@@ -97,8 +98,8 @@ final class OfflineDelivery {
     }
     // Scope relative URLs to the app root even on deep-link navigations.
     $markup = '<base href="' . esc_attr($this->urls->getAppPath($app->id)) . '">' . "\n";
-    if ($app->manifest->pwa['enabled'] && !HtmlInjector::hasLinkRel($html, 'manifest')) {
-      $markup .= '<link rel="manifest" href="' . esc_attr($this->urls->getAppPath($app->id) . AppResponder::GENERATED_MANIFEST_NAME) . '">' . "\n";
+    if ($app->manifest->pwa['enabled']) {
+      $markup .= HostBootstrap::buildPwaMarkup($app, $html, $this->urls->getAppPath($app->id));
     }
     if ($app->manifest->hostContract) {
       // Only a stable endpoint URL is embedded; all user-specific configuration stays network-only.
@@ -115,6 +116,12 @@ final class OfflineDelivery {
 
   private function configuration(HostedApp $app): array {
     $files = self::inventory($app->directory);
+    foreach (PwaIcons::extraIcons($app) as $icon) {
+      $file = PwaIcons::bundledFile($app, $icon['src']);
+      if ($file !== null && !isset($files[$icon['src']])) {
+        $files[$icon['src']] = hash_file('sha256', $file);
+      }
+    }
     $files[self::SHELL] = hash('sha256', $this->shell($app));
     $files[self::BOOT] = hash('sha256', $this->bootstrap());
     // Generated manifest is deterministic per site language and path.
@@ -129,7 +136,7 @@ final class OfflineDelivery {
   }
 
   private function manifest(HostedApp $app): string {
-    return (string)wp_json_encode(PwaManifestBuilder::build($app->manifest, $this->urls->getAppPath($app->id), str_replace('_', '-', get_bloginfo('language'))), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    return (string)wp_json_encode(PwaManifestBuilder::buildForApp($app, $this->urls->getAppPath($app->id), str_replace('_', '-', get_bloginfo('language'))), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
   }
 
   public function serveWorker(?HostedApp $app, string $appId): void {
