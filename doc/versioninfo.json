@@ -1,13 +1,13 @@
 {
-  "currentVersionWithSuffix": "0.2.4",
+  "currentVersionWithSuffix": "0.2.5",
   "releaseType": "",
-  "currentVersion": "0.2.4",
+  "currentVersion": "0.2.5",
   "currentMajor": 0,
   "currentMinor": 2,
-  "currentFix": 4,
-  "previousVersion": "0.2.3",
+  "currentFix": 5,
+  "previousVersion": "0.2.4",
   "changeGrade": "fix",
-  "versionTimeInfo": "11:47:05",
+  "versionTimeInfo": "11:47:21",
   "versionDateInfo": "2026-11-28",
-  "versionNotes": "- docs: define portable SPA package and provider-neutral licenses directory\n"
+  "versionNotes": "- docs: plan portable archive importer and licensing asset convention\n- docs: plan portable archive importer and licensing asset convention\n- docs: plan portable archive importer and licensing asset convention\n"
 }

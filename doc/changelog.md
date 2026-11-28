@@ -4,6 +4,13 @@
 
 *(none)*
 
+## v 0.2.5
+released **2026-11-28**, including:
+ - docs: plan portable archive importer and licensing asset convention
+ - docs: plan portable archive importer and licensing asset convention
+ - docs: plan portable archive importer and licensing asset convention
+
+
 ## v 0.2.4
 released **2026-11-28**, including:
  - docs: define portable SPA package and provider-neutral licenses directory
