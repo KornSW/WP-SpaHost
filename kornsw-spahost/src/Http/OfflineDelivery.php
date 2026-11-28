@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace KornSW\SpaHost\Http;
 
 use KornSW\SpaHost\Apps\HostedApp;
+use KornSW\SpaHost\Security\AccessGuard;
+use KornSW\SpaHost\Security\AccessPolicy;
 
 /**
- * Opt-in public static offline delivery. No personalized HTML, API or credential responses are cached.
+ * Opt-in authorized static offline delivery. No personalized HTML, API or credential responses are cached.
  * The reserved endpoints never read arbitrary paths from a request.
  */
 final class OfflineDelivery {
@@ -16,24 +18,21 @@ final class OfflineDelivery {
   public const SHELL = 'kornsw-offline-shell.html';
   public const INVENTORY = 'kornsw-offline-inventory.json';
   public const HOST_CONFIG = 'kornsw-host-session.json';
+  public const ACCESS = 'kornsw-offline-access.json';
   private const MAX_BYTES = 104857600;
   private const MAX_FILES = 3000;
 
   public function __construct(private readonly AppUrls $urls) {}
 
   public static function isReserved(string $path): bool {
-    return in_array($path, [self::WORKER, self::BOOT, self::SHELL, self::INVENTORY, self::HOST_CONFIG], true);
+    return in_array($path, [self::WORKER, self::BOOT, self::SHELL, self::INVENTORY, self::HOST_CONFIG, self::ACCESS], true);
   }
 
   public static function eligibility(HostedApp $app): ?string {
-    if (!$app->isServable() || $app->access !== 'public') {
-      return 'Offline startup requires an enabled public application.';
+    if (!$app->isServable()) {
+      return 'Offline startup requires an enabled application.';
     }
-    // Custom access providers may make public content conditional; never cache it automatically.
-    if (has_filter(\KornSW\SpaHost\Security\AccessGuard::DECISION_FILTER)) {
-      return 'Offline startup is unavailable with custom access filters.';
-    }
-    foreach ([self::WORKER, self::BOOT, self::SHELL, self::INVENTORY, self::HOST_CONFIG] as $name) {
+    foreach ([self::WORKER, self::BOOT, self::SHELL, self::INVENTORY, self::HOST_CONFIG, self::ACCESS] as $name) {
       if (file_exists($app->directory . '/' . $name)) {
         return 'Reserved offline endpoint conflicts with a package file.';
       }
@@ -45,7 +44,7 @@ final class OfflineDelivery {
     return '<script defer src="' . esc_attr($this->urls->getAppPath($app->id) . self::BOOT) . '"></script>' . "\n";
   }
 
-  /** Build bounded inventory of explicitly public static package files; no links, hidden files or executable code. */
+  /** Build bounded inventory of explicitly distributed static package files; no links, hidden files or executable code. */
   public static function inventory(string $directory): array {
     $root = realpath($directory);
     if ($root === false) {
@@ -83,7 +82,12 @@ final class OfflineDelivery {
   }
 
   private function shell(HostedApp $app): string {
+    $root = realpath($app->directory);
     $path = $app->directory . '/' . $app->manifest->entry;
+    $resolved = realpath($path);
+    if ($root === false || $resolved === false || !str_starts_with($resolved, $root . DIRECTORY_SEPARATOR)) {
+      throw new \RuntimeException('Offline entry is outside the application directory.');
+    }
     if (is_link($path) || !is_file($path) || filesize($path) > 4194304) {
       throw new \RuntimeException('Offline entry must be a regular HTML file smaller than 4 MiB.');
     }
@@ -129,9 +133,9 @@ final class OfflineDelivery {
   }
 
   public function serveWorker(?HostedApp $app, string $appId): void {
-    // A disabled/deleted/protected app gets a retiring worker on the next successful online update.
+    // A disabled/deleted/denied app gets a retiring worker on the next successful online update.
     $config = ['enabled' => false];
-    if ($app !== null && $app->offlineRequested && self::eligibility($app) === null) {
+    if ($app !== null && $app->offlineRequested && self::eligibility($app) === null && (new AccessGuard())->decide($app) === AccessPolicy::ALLOW) {
       try {
         $config = $this->configuration($app);
       } catch (\Throwable $e) {
@@ -142,6 +146,16 @@ final class OfflineDelivery {
     }
     $source = (string)file_get_contents(KORNSW_SPAHOST_DIR . 'assets/js/offline-worker.js');
     $this->send(200, 'text/javascript; charset=utf-8', 'const CONFIG = ' . json_encode($config, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ";\n" . $source);
+  }
+
+  /** Authoritative online probe. Never redirect to login or return identity/credentials.
+   * Only this explicit protocol is interpreted by clients as an access decision.
+   */
+  public function serveAccess(?HostedApp $app): void {
+    $allowed = $app !== null && $app->offlineRequested && self::eligibility($app) === null
+      && (new AccessGuard())->decide($app) === AccessPolicy::ALLOW;
+    $this->send($allowed ? 200 : 403, 'application/json; charset=utf-8',
+      json_encode(['protocol' => 'kornsw-offline-access/1', 'allowed' => $allowed], JSON_THROW_ON_ERROR));
   }
 
   public function serveResource(HostedApp $app, string $path): void {

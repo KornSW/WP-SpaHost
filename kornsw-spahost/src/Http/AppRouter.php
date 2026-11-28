@@ -54,6 +54,10 @@ final class AppRouter {
       return $doParseRequest;
     }
     $app = $this->repository->find($route['appId']);
+    if ($route['rest'] === OfflineDelivery::ACCESS) {
+      (new OfflineDelivery($this->urls))->serveAccess($app);
+      exit;
+    }
     if ($route['rest'] === OfflineDelivery::WORKER) {
       $this->responder->serveOfflineWorker($app, $route['appId']);
       exit;

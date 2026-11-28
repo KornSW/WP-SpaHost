@@ -1,4 +1,4 @@
-/* Optional public static PWA support. Deliberately not part of appHost contract. */
+/* Optional authorized static PWA support. Deliberately not part of appHost contract. */
 (function () {
   "use strict";
   const script = document.currentScript;
@@ -38,6 +38,29 @@
     publish({error:null,...result});
     publish({updatePending:!!reg.waiting});
   }
+  let accessRevoked = false;
+  function lock() {
+    if (accessRevoked) return;
+    accessRevoked = true;
+    publish({ready:false,error:"Access revoked"});
+    // Existing JS cannot be forcibly unloaded without navigation; replace all visible app UI immediately.
+    const overlay=document.createElement("div");
+    overlay.style.cssText="position:fixed;inset:0;z-index:2147483647;background:white;color:#222;padding:32px;font:16px system-ui";
+    overlay.textContent="Application unavailable. Offline access has been withdrawn. Reopen online to sign in or request access.";
+    document.body.replaceChildren(overlay);
+    window.location.replace(scope);
+  }
+  navigator.serviceWorker.addEventListener("message",e=>{
+    if(e.source?.scriptURL===workerUrl && e.data?.type==="KORNSW_OFFLINE_REVOKED") lock();
+  });
+  async function checkAccess() {
+    const active=navigator.serviceWorker.controller;
+    if(active?.scriptURL!==workerUrl) return;
+    const channel=new MessageChannel();
+    const result=new Promise(resolve=>{const t=setTimeout(()=>resolve(null),6000);channel.port1.onmessage=e=>{clearTimeout(t);resolve(e.data)};});
+    active.postMessage({type:"KORNSW_OFFLINE_CHECK"},[channel.port2]);
+    if((await result)?.allowed===false) lock();
+  }
   async function start() {
     // Never replace an application-owned or broader-scope worker.
     const existing = await navigator.serviceWorker.getRegistration(scope);
@@ -50,6 +73,8 @@
     navigator.serviceWorker.addEventListener("controllerchange",()=>status(reg).catch(()=>{}));
     await status(reg);
     const update = async () => {
+      await checkAccess();
+      if (accessRevoked) return;
       try { await reg.update(); } catch {}
       await status(reg);
       if (!state.ready && navigator.onLine && navigator.serviceWorker.controller?.scriptURL === workerUrl && !reg.waiting && !reg.installing) {
@@ -62,6 +87,7 @@
     window.addEventListener("online",update);
     document.addEventListener("visibilitychange",()=>{if(!document.hidden) update();});
     if (navigator.onLine) update();
+    setInterval(()=>{if(navigator.onLine && !document.hidden && !accessRevoked) checkAccess();},30000);
   }
   start().catch(e=>publish({error:String(e.message||e)}));
 })();

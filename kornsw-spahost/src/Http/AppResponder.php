@@ -159,7 +159,7 @@ final class AppResponder {
     $modified = (int)filemtime($fileName);
     $etag = '"' . md5($fileName . '|' . $size . '|' . $modified) . '"';
     $cacheScope = 'private';
-    if ($app->access === 'public') {
+    if ($app->access === 'public' && !has_filter(\KornSW\SpaHost\Security\AccessGuard::DECISION_FILTER)) {
       $cacheScope = 'public';
     }
 
