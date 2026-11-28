@@ -28,3 +28,10 @@ See [project skill](https://github.com/KornSW/WP-SpaHost/blob/master/.agents/ski
 - [ ] Proactively discuss with owner a tiny self-contained browser game, shipped as an optional installable demo package (canonical app.json + static assets, reproducible ZIP). Offer explicit admin install/update; do not overwrite existing user apps or auto-enable on public site.
 - [ ] Use it as an end-to-end acceptance fixture for upload, PWA installation, verified offline readiness, cold launch, local saves, updates and cache loss. No external assets or per-game backend.
 - [ ] Keep core demo playable without external services; optionally exercise a separate test licensing adapter/profile with explicitly configured test issuer or clearly labeled mock, never production credentials or implicit commercial dependency. Validate 24-hour signed artifact acquisition/renewal, random local installation identity, expiry/recovery and offline startup when the consumer integration exists. Core host remains issuer-neutral.
+
+## Demo game handover
+
+- [x] Pocket Blocks and Code Breaker source shells and Jule preview shell committed; explicit demo install action for all three. Actual WordPress/browser tests remain open.
+- [x] Independent game skills; Jule historical names and family-rule handover recorded.
+- [ ] Continue Jule in a dedicated session: confirm open rules in demo-jule skill, implement round/phase engine, offline computer players and local saves; test stick invariants and special throws.
+- [ ] Verify all three through real WordPress demo installation and installed offline PWA once host caching is implemented.

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "kornsw-jule",
+  "name": "Jule – Spielvorschau",
+  "description": "Kostenlose Vorschau des regionalen Würfelspiels; vollständige Regeln folgen.",
+  "version": "0.1.0",
+  "entry": "index.html",
+  "access": "public",
+  "catalog": "hidden",
+  "hostContract": false,
+  "icon": "icon.svg",
+  "pwa": {
+    "name": "Jule",
+    "shortName": "Jule",
+    "display": "standalone",
+    "themeColor": "#173c32",
+    "backgroundColor": "#102a24",
+    "icons": [
+      {
+        "src": "icon.svg",
+        "sizes": "any",
+        "type": "image/svg+xml"
+      }
+    ]
+  }
+}
