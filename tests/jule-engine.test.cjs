@@ -21,7 +21,7 @@ test('stick values and names', () => {
   assert.equal(E.classify([3,2,1]).name, 'Achtzehn');
   assert.equal(E.classify([2,2,1]).name, 'Jette');
   assert.equal(E.classify([2,1,2]).saying, 'Nach der Jette komme Fette');
-  assert.equal(E.classify([5,2,1]).name, 'Frankfurter Julie / Lujule');
+  assert.equal(E.classify([5,2,1]).name, 'Frankf-J.');
   assert.equal(E.classify([6,5,6]).name, 'Der alte Mann');
   assert.equal(E.classify([5,2,1]).value, 1, 'historical names carry no value');
   assert.equal(E.classify([4,2,6]).label, '642');

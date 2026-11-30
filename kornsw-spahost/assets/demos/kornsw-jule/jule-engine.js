@@ -20,7 +20,7 @@
   const FIRST_ESCAPE_BONUS = 8; // cap stage: first player without sticks lays down a cap
 
   // Historical names are display only – never used for rank or value.
-  const HISTORIC = { '125': 'Frankfurter Julie / Lujule', '122': 'Jette', '566': 'Der alte Mann' };
+  const HISTORIC = { '125': 'Frankf-J.', '122': 'Jette', '566': 'Der alte Mann' };
   const SAYINGS = { '122': 'Nach der Jette komme Fette' };
 
   const num = (a, b) => a - b;

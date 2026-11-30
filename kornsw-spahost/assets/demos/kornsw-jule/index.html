@@ -56,6 +56,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .center{padding-top:82px}
 .center .sticks{justify-content:center;gap:5px;min-height:62px}
 .center .sticks span{width:9px;height:44px;border-radius:4px}
+/* Holz on the cards is at least as long as the Holz in the middle. */
+.seat .sticks{gap:3px}
+.seat .sticks span{width:6px;height:44px}
 .sticks span{transition:transform .2s,background .2s}
 .sticks span.sold{background:#e0564a;transform:translateY(10px)}
 .sticks span.gain{background:#5fd068;transform:translateY(-10px)}
@@ -85,25 +88,25 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .board .table{margin-top:12px}
 /* Phone format: player cards + table fill exactly one screen and snap to the top edge while scrolling. */
 @media (max-width:700px){
-  html{scroll-snap-type:y proximity}
   body{padding:0 8px 8px}
-  .board{scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;min-height:100vh;min-height:100dvh;padding:6px 0}
-  .board .table{flex:1 1 auto;margin:0;padding:8px 8px 10px;border-width:5px;border-radius:22px;display:flex;flex-direction:column;justify-content:space-evenly}
+  .board{display:flex;flex-direction:column;gap:6px;min-height:100vh;min-height:100dvh;padding:6px 0}
+  .board .seats{flex:1 1 auto}
+  .board .table{flex:2 1 auto;margin:0;padding:8px 8px 10px;border-width:5px;border-radius:22px;display:flex;flex-direction:column;justify-content:space-evenly}
   .seats{gap:5px}
   .seats.n2,.seats.n4{grid-template-columns:repeat(2,1fr)}
   .seats.n3,.seats.n5{grid-template-columns:repeat(3,1fr)}
   .seat .type,.seat .cnt{display:none}
   .stock .num{display:inline;font-size:.8rem;font-weight:700;color:#e7c18a;min-width:1.2em}
   .seat .stock{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:14px}
-  .seat{padding:5px 8px;border-radius:10px;line-height:1.2}
+  .seat{padding:7px 9px;border-radius:10px;line-height:1.2;display:flex;flex-direction:column;justify-content:space-between;gap:3px}
   .seat .muted{font-size:.75rem}
-  .seat .name{font-size:.95rem}
+  .seat .name{font-size:1rem}
   .seat .sticks{min-height:0;gap:2px}
-  .seat .sticks span{width:4px;height:13px}
+  .seat .sticks span{width:5px;height:30px}
   .seat .caps{min-height:12px}
-  .seat .caps span{width:12px;height:12px;border-width:1px}
+  .seat .caps span{width:14px;height:14px;border-width:1px}
   .seat .res{min-height:1.1em;font-size:.8rem}
-  .seat .pos{font-size:1.8rem;right:7px;bottom:3px}
+  .seat .pos{font-size:2rem;right:7px;bottom:3px}
   .corner{top:6px}
   .corner.lo{left:12px}.corner.hi{right:12px}
   .center{padding-top:72px}
@@ -120,6 +123,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
   .controls button{padding:8px 10px}
   .box{margin-top:6px;padding:8px}
   .results{display:none}
+  #turnInfo:empty,.saying:empty,#hint:empty{display:none}
+}
+@media (max-width:700px) and (max-height:700px){
+  .die{width:50px;height:50px;padding:7px}
+  .pip{width:9px;height:9px}
+  .dice{margin:4px 0 0}
+  .controls{margin-top:12px}
+  .die .tag{bottom:-18px}
 }
 .controls{margin-top:26px;justify-content:center}
 .throw{font-size:1.25rem;font-weight:700;min-height:1.6em}
@@ -210,7 +221,7 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
         <li><b>Stechen (rückwärts stülpen):</b> Bei Gleichstand stülpt der letzte Werfer einen Würfel und sagt an, ob „hoch“ oder „tief“ gewinnt. Der Spieler vor ihm hebt den Becher ab, dann geht es rückwärts weiter. Bei erneutem Gleichstand wird in umgekehrter Reihenfolge wiederholt.</li>
         <li>Die Sitzreihenfolge (im Kreis) bleibt immer gleich, nur der Einstieg wechselt: Beim Verteilen beginnt der Spieler nach dem, der Holz gefressen hat. Beim Abwerfen beginnt der, der abgelegt hat (ist er raus, der nächste). Ein neues Spiel beginnt der Spieler nach dem, der den Deckel bekommen hat.</li>
         <li><b>Deckel:</b> Der Verlierer jedes Spiels bekommt einen Deckel, bis alle drei verteilt sind. Wer alle drei bekommt, hat sofort verloren (Durchmarsch). Sonst spielen nur die Deckelhalter weiter. Wer in einem Spiel zuerst alles Holz los ist, legt einen Deckel ab – sind mehrere gleichzeitig raus, legt jeder von ihnen einen ab. Liegen die übrigen Deckel bei einer Person, hat sie das Match verloren.</li>
-        <li>Namen ohne eigenen Wert: Jette (221) – „Nach der Jette komme Fette“, Frankfurter Julie / Lujule (521), Der alte Mann (665).</li>
+        <li>Namen ohne eigenen Wert: Jette (221) – „Nach der Jette komme Fette“, Frankf-J. (521), Der alte Mann (665).</li>
       </ul>
     </details>
   </section>
@@ -673,6 +684,19 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
       else if (['1', '2', '3'].includes(k) && E.canToggle(st, Number(k) - 1)) { act(() => E.toggleHold(st, Number(k) - 1)); e.preventDefault(); }
     } else if (a.kind === 'pause' && k === 'n') { act(() => E.next(st)); e.preventDefault(); }
   });
+
+  // Phone format: the board (cards + table) snaps to the top edge only inside a ~3 mm hot zone.
+  const SNAP_ZONE_PX = 12;
+  let snapTimer = null;
+  let touching = false;
+  function snapBoard() {
+    if (touching || !window.matchMedia('(max-width:700px)').matches || $('game').classList.contains('hidden')) { return; }
+    const top = $('board').getBoundingClientRect().top;
+    if (Math.abs(top) >= 1 && Math.abs(top) <= SNAP_ZONE_PX) { window.scrollBy({ top, behavior: reducedMotion() ? 'auto' : 'smooth' }); }
+  }
+  window.addEventListener('scroll', () => { clearTimeout(snapTimer); snapTimer = setTimeout(snapBoard, 140); }, { passive: true });
+  window.addEventListener('touchstart', () => { touching = true; }, { passive: true });
+  window.addEventListener('touchend', () => { touching = false; clearTimeout(snapTimer); snapTimer = setTimeout(snapBoard, 140); }, { passive: true });
 
   renderSetup();
 })();
