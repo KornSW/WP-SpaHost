@@ -3,7 +3,7 @@
   "id": "kornsw-jule",
   "name": "Jule",
   "description": "Kostenloses Würfelspiel mit drei Würfeln, 13 Holz und drei Deckeln (Regeln TTC Ginsheim), Computergegner offline.",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "entry": "index.html",
   "access": "public",
   "catalog": "hidden",
@@ -13,7 +13,7 @@
     "name": "Jule",
     "shortName": "Jule",
     "display": "standalone",
-    "themeColor": "#173c32",
+    "themeColor": "#102a24",
     "backgroundColor": "#102a24",
     "icons": [
       {

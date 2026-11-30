@@ -20,6 +20,7 @@
   const FIRST_ESCAPE_BONUS = 8; // cap stage: first player without sticks lays down a cap
 
   // Historical names are display only – never used for rank or value.
+  const MAX_PLAYERS = 6;
   const HISTORIC = { '125': 'Frankf-J.', '122': 'Jette', '566': 'Der alte Mann' };
   const SAYINGS = { '122': 'Nach der Jette komme Fette' };
 
@@ -288,7 +289,7 @@
   /** setup: { players: [{ name, type: 'human'|'cpu' }] } – 2..5 seats, the first seat is always human. */
   function newMatch(setup) {
     const list = (setup && setup.players) || [];
-    if (list.length < 2 || list.length > 5) { throw new Error('Jule needs 2 to 5 players'); }
+    if (list.length < 2 || list.length > MAX_PLAYERS) { throw new Error('Jule needs 2 to ' + MAX_PLAYERS + ' players'); }
     const players = list.map((p, i) => ({
       name: String((p && p.name) || '').trim().slice(0, 24) || 'Spieler ' + (i + 1),
       type: i === 0 ? 'human' : (p && p.type === 'cpu' ? 'cpu' : 'human'),
@@ -655,7 +656,7 @@
 
   function isValidState(st) {
     return !!(st && st.schema === SCHEMA && st.appId === APP_ID && Array.isArray(st.players) && st.players.length >= 2
-      && st.players.length <= 5 && st.match && st.game && Array.isArray(st.log) && checkInvariants(st));
+      && st.players.length <= MAX_PLAYERS && st.match && st.game && Array.isArray(st.log) && checkInvariants(st));
   }
 
   /** Who has to act now: { seat, kind: 'turn'|'announce'|'stechen'|'pause'|'end' }. */
@@ -680,7 +681,7 @@
     APP_ID, SCHEMA, STICKS, CAPS, MAX_THROWS, ALL_THROWS,
     classify, createSolver, policyDistribution, opponentDistribution, contextUtility, aiChoose, aiContext, aiTurn,
     newMatch, roll, stop, toggleHold, setHolds, canRoll, canStop, canToggle, next,
-    stechenAnnounce, stechenRoll, currentSeat, actor, checkInvariants, isValidState, createRandom,
+    stechenAnnounce, stechenRoll, currentSeat, actor, checkInvariants, isValidState, createRandom, MAX_PLAYERS,
     _internal: { startGame, startRound, endGame, applyDistribution, beginStechen, nextEligible }
   };
 });

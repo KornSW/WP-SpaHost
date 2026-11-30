@@ -29,6 +29,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .chip{background:#16372d;border:1px solid #487063;border-radius:20px;padding:4px 12px;font-size:.9rem}
 .chip.hot{border-color:#f2c46b;color:#f5d69a;font-weight:700}
 .seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.seats.n2{grid-template-columns:repeat(2,1fr)}.seats.n3{grid-template-columns:repeat(3,1fr)}.seats.n4{grid-template-columns:repeat(4,1fr)}.seats.n5{grid-template-columns:repeat(5,1fr)}.seats.n6{grid-template-columns:repeat(6,1fr)}
+/* Black triangle on the edge between two neighbouring cards, pointing to the next player (clockwise). */
+.seat .arr{position:absolute;width:0;height:0;border:8px solid transparent;z-index:2;pointer-events:none}
+.seat .arr.r{right:0;top:50%;transform:translate(calc(50% + var(--gap-half)),-50%);border-left:11px solid #000;border-right:0}
+.seat .arr.l{left:0;top:50%;transform:translate(calc(-50% - var(--gap-half)),-50%);border-right:11px solid #000;border-left:0}
+.seat .arr.d{bottom:0;left:50%;transform:translate(-50%,calc(50% + var(--gap-half)));border-top:11px solid #000;border-bottom:0}
+.seat .arr.u{top:0;left:50%;transform:translate(-50%,calc(-50% - var(--gap-half)));border-bottom:11px solid #000;border-top:0}
+.seats{--gap-half:4px}
 .seat{background:#16372d;border:2px solid transparent;border-radius:12px;padding:10px;position:relative;transition:background .3s}
 .seat.hi{background:#2f7a45}
 .seat.lo{background:#7a3a34}
@@ -86,18 +94,19 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 @keyframes shake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
 @media (prefers-reduced-motion:reduce){.die.rolling{animation:none}.die{transition:none}}
 .board .table{margin-top:12px}
-/* Phone format: player cards + table fill exactly one screen and snap to the top edge while scrolling. */
+/* Phone format: player cards + table fill one screen and snap to the top edge while scrolling. */
 @media (max-width:700px){
   body{padding:0 8px 8px}
+  html.ios .board{padding-top:30px}
   .board{display:flex;flex-direction:column;gap:6px;min-height:100vh;min-height:100dvh;padding:6px 0}
-  .board .seats{flex:1 1 auto}
-  .board .table{flex:2 1 auto;margin:0;padding:8px 8px 10px;border-width:5px;border-radius:22px;display:flex;flex-direction:column;justify-content:space-evenly}
-  .seats{gap:5px}
+  .board .seats{flex:0 0 auto;grid-auto-rows:var(--card-h,auto)}
+  .board .table{flex:1 1 auto;margin:0;padding:8px 8px 10px;border-width:5px;border-radius:22px;display:flex;flex-direction:column;justify-content:space-evenly}
+  .seats{gap:5px;--gap-half:2.5px}
   .seats.n2,.seats.n4{grid-template-columns:repeat(2,1fr)}
-  .seats.n3,.seats.n5{grid-template-columns:repeat(3,1fr)}
+  .seats.n3,.seats.n5,.seats.n6{grid-template-columns:repeat(3,1fr)}
   .seat .type,.seat .cnt{display:none}
   .stock .num{display:inline;font-size:.8rem;font-weight:700;color:#e7c18a;min-width:1.2em}
-  .seat .stock{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:14px}
+  .seat .stock{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:32px}
   .seat{padding:7px 9px;border-radius:10px;line-height:1.2;display:flex;flex-direction:column;justify-content:space-between;gap:3px}
   .seat .muted{font-size:.75rem}
   .seat .name{font-size:1rem}
@@ -162,12 +171,14 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
   <section id="setup" class="panel" aria-labelledby="setupTitle">
     <h2 id="setupTitle">Neues Match</h2>
     <div class="row"><label for="count">Anzahl Spieler</label>
-      <select id="count"><option>2</option><option>3</option><option selected>4</option><option>5</option></select></div>
+      <select id="count"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></div>
     <div id="playerRows" class="setup-grid" style="margin-top:10px"></div>
     <div class="row" style="margin-top:12px">
       <label for="speed">Tempo der Computer</label>
       <select id="speed"><option value="1400">Gemütlich</option><option value="800" selected>Normal</option><option value="300">Schnell</option></select>
       <label><input id="diag" type="checkbox" style="width:auto;min-height:0"> Überlegungen der Computer anzeigen</label>
+      <label><input id="shake" type="checkbox" style="width:auto;min-height:0"> Schütteln zum Würfeln</label>
+      <span id="shakeInfo" class="muted"></span>
     </div>
     <div class="row" style="margin-top:14px">
       <button id="btnStart" class="primary">Match starten</button>
@@ -211,8 +222,8 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
     <details>
       <summary>Spielregeln (Variante TTC Ginsheim)</summary>
       <ul class="rules">
-        <li>2–5 Spieler, drei Würfel, 13 Holz in der Mitte. Jeder hat bis zu drei Würfe, darf aber jederzeit aufhören.</li>
-        <li>Würfel dürfen zwischen den Würfen liegen bleiben. Was einmal liegt, kommt nicht wieder in den Becher. Würfel antippen oder Taste <kbd>1</kbd>–<kbd>3</kbd>; <kbd>W</kbd> würfeln, <kbd>F</kbd> einpacken und weiter, <kbd>N</kbd> nächste Runde.</li>
+        <li>2–6 Spieler, drei Würfel, 13 Holz in der Mitte. Jeder hat bis zu drei Würfe, darf aber jederzeit aufhören.</li>
+        <li>Würfel dürfen zwischen den Würfen liegen bleiben. Was einmal liegt, kommt nicht wieder in den Becher. Würfel antippen oder Taste <kbd>1</kbd>–<kbd>3</kbd>; <kbd>W</kbd> oder Handy schütteln: würfeln, <kbd>F</kbd> einpacken und weiter, <kbd>N</kbd> nächste Runde.</li>
         <li>Rangfolge: Moor (111) &gt; Jule (124) &gt; mit 6 … mit 3 (116 … 113) &gt; Drei Dicke (666 … 222) &gt; mit 2 (112) &gt; Straßen (654 … 321 „Achtzehn“) &gt; Zahlenwürfe (665 … 221).</li>
         <li>Wert: Moor 8 Holz, Jule 7, mit X = X Holz, Drei Dicke 3, Straße 2, Zahl 1.</li>
         <li><b>Verteilen:</b> Der niedrigste Wurf frisst so viel Holz aus der Mitte, wie der höchste Wurf wert ist. Ist der höchste Wurf mehr wert als in der Mitte liegt, ist das „Ausverkauft“.</li>
@@ -232,6 +243,8 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
 (function () {
   'use strict';
   const E = window.JuleEngine;
+  // iOS Safari lays a blur/fade edge effect over the top of the page; the board keeps that band free.
+  if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { document.documentElement.classList.add('ios'); }
   if (!E) {
     // Incomplete installation (e.g. jule-engine.js missing): say so instead of a dead start button.
     const box = document.getElementById('setup');
@@ -270,9 +283,11 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
     return pool.slice(0, n);
   }
   const defaults = { count: 4, speed: '800', diag: false, collapseRound: false, logOpen: false, players: [
-    { name: 'Du', type: 'human' }, ...pickNames(4).map(name => ({ name, type: 'cpu' }))] };
+    { name: 'Du', type: 'human' }, ...pickNames(5).map(name => ({ name, type: 'cpu' }))], shake: false };
   const setup = Object.assign({}, defaults, store.get(KEY_SETUP) || {});
-  if (!Array.isArray(setup.players) || setup.players.length !== 5) { setup.players = defaults.players; }
+  if (!Array.isArray(setup.players) || setup.players.length < 5) { setup.players = defaults.players; }
+  // Saved setups from the 5-player version get a sixth seat (an unused sample name).
+  while (setup.players.length < 6) { setup.players.push({ name: pickNames(6).find(n => !setup.players.some(p => p.name === n)) || 'Spieler ' + (setup.players.length + 1), type: 'cpu' }); }
   // Replace the former sample names with the current ones (only untouched sample names).
   const OLD_SAMPLES = ['Anni', 'Bernd', 'Carla', 'Dieter'];
   setup.players.forEach((p, i) => { if (i > 0 && OLD_SAMPLES.includes(p.name)) { p.name = defaults.players[i].name; } });
@@ -297,6 +312,7 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
     $('count').value = String(setup.count);
     $('speed').value = setup.speed;
     $('diag').checked = !!setup.diag;
+    $('shake').checked = !!setup.shake;
     const rows = $('playerRows');
     rows.replaceChildren();
     for (let i = 0; i < setup.count; i++) {
@@ -320,16 +336,21 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
   $('count').onchange = e => { setup.count = Number(e.target.value); saveSetup(); renderSetup(); };
   $('speed').onchange = e => { setup.speed = e.target.value; saveSetup(); };
   $('diag').onchange = e => { setup.diag = e.target.checked; saveSetup(); };
+  $('shake').onchange = e => {
+    setup.shake = e.target.checked; saveSetup();
+    if (setup.shake) { enableMotion(); } else { $('shakeInfo').textContent = ''; }
+  };
   $('logBox').open = !!setup.logOpen;
   $('logBox').addEventListener('toggle', () => { setup.logOpen = $('logBox').open; saveSetup(); });
   $('btnStart').onclick = () => {
+    if (setup.shake) { enableMotion(); }   // iOS asks for motion access only inside a tap
     const saved = store.get(KEY_STATE);
     if (saved && E.isValidState(saved) && saved.match.stage !== 'ende' && !confirm('Das gespeicherte Match wird verworfen. Neues Match starten?')) { return; }
     st = E.newMatch({ players: setup.players.slice(0, setup.count) });
     lastCounts = null;
     showGame();
   };
-  $('btnResume').onclick = () => { const saved = store.get(KEY_STATE); if (saved && E.isValidState(saved)) { st = saved; lastCounts = null; showGame(); } };
+  $('btnResume').onclick = () => { if (setup.shake) { enableMotion(); } const saved = store.get(KEY_STATE); if (saved && E.isValidState(saved)) { st = saved; lastCounts = null; showGame(); } };
   $('btnMenu').onclick = () => { clearTimeout(timer); st = null; $('game').classList.add('hidden'); $('setup').classList.remove('hidden'); $('btnMenu').classList.add('hidden'); renderSetup(); };
 
   function showGame() {
@@ -337,6 +358,7 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
     $('game').classList.remove('hidden');
     $('btnMenu').classList.remove('hidden');
     update();
+    fitBoard();
   }
 
   // ------------------------------------------------------------------ game actions
@@ -554,6 +576,7 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
         el('div', { class: 'stock', title: holz(p.sticks) + ' · ' + p.caps + ' Deckel' }, el('span', { class: 'num', text: String(p.sticks) }), sticks(p.sticks), capsView(p.caps)),
         el('div', { class: 'res', text: res ? E.classify(res.dice).label : (i === seat ? (a.kind === 'turn' ? 'ist dran' : 'stülpt') : note) }));
     }));
+    layoutRing();
 
     // center: Deckel still in the middle, Holz with sold counter (Verteilen) or discarded pile (Abwerfen)
     const capsInMiddle = 3 - st.players.reduce((sum, p) => sum + p.caps, 0);
@@ -612,6 +635,37 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
     }
   }
 
+  /**
+   * Places the cards clockwise around the grid (top row left→right, right column down, bottom row right→left,
+   * left column up), e.g. 2×2: 1a 1b 2b 2a; 3 rows × 2: 1a 1b 2b 3b 3a 2a. Adds a black arrow on the edge
+   * towards the next player when both cards are neighbours.
+   */
+  function ringSlots(rows, cols) {
+    const slots = [];
+    for (let c = 1; c <= cols; c++) { slots.push([1, c]); }
+    for (let r = 2; r <= rows; r++) { slots.push([r, cols]); }
+    if (rows > 1) { for (let c = cols - 1; c >= 1; c--) { slots.push([rows, c]); } }
+    if (cols > 1) { for (let r = rows - 1; r >= 2; r--) { slots.push([r, 1]); } }
+    return slots;
+  }
+  function layoutRing() {
+    const seats = $('seats');
+    const cards = [...seats.children];
+    const cols = Math.max(1, getComputedStyle(seats).gridTemplateColumns.split(' ').length);
+    const rows = Math.ceil(cards.length / cols);
+    const slots = ringSlots(rows, cols);
+    if (slots.length < cards.length) { return; }   // not a ring (e.g. 3+ rows with inner cells): keep reading order
+    cards.forEach((card, i) => { card.style.gridRow = String(slots[i][0]); card.style.gridColumn = String(slots[i][1]); });
+    cards.forEach((card, i) => {
+      card.querySelectorAll('.arr').forEach(x => x.remove());
+      if (cards.length < 2 || (cards.length === 2 && i === 1)) { return; }
+      const [r1, c1] = slots[i];
+      const [r2, c2] = slots[(i + 1) % cards.length];
+      const dir = r1 === r2 && c2 === c1 + 1 ? 'r' : r1 === r2 && c2 === c1 - 1 ? 'l' : c1 === c2 && r2 === r1 + 1 ? 'd' : c1 === c2 && r2 === r1 - 1 ? 'u' : null;
+      if (dir) { card.append(el('span', { class: 'arr ' + dir, 'aria-hidden': 'true' })); }
+    });
+  }
+
   function renderStechen(a) {
     const box = $('stechen');
     const s = st.stechen;
@@ -657,7 +711,7 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
     children.push(el('h3', { text: p.title }), ...p.lines.map(l => el('p', { text: l })));
     if (p.kind === 'match') {
       children.push(el('div', { class: 'row' },
-        el('button', { class: 'primary', 'data-fid': 'again', onclick: () => { st = E.newMatch({ players: st.players.map(x => ({ name: x.name, type: x.type })) }); hintText = ''; lastCounts = null; update(); }, text: 'Revanche' }),
+        el('button', { class: 'primary', 'data-fid': 'again', onclick: () => { if (setup.shake) { enableMotion(); } st = E.newMatch({ players: st.players.map(x => ({ name: x.name, type: x.type })) }); hintText = ''; lastCounts = null; update(); }, text: 'Revanche' }),
         el('button', { 'data-fid': 'menu2', onclick: () => $('btnMenu').click(), text: 'Zum Menü' })));
     } else {
       children.push(nextButton());
@@ -685,18 +739,86 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
     } else if (a.kind === 'pause' && k === 'n') { act(() => E.next(st)); e.preventDefault(); }
   });
 
-  // Phone format: the board (cards + table) snaps to the top edge only inside a ~3 mm hot zone.
-  const SNAP_ZONE_PX = 12;
-  let snapTimer = null;
-  let touching = false;
+  // Phone format: the board (cards + table) snaps to the top edge immediately while scrolling, but only inside
+  // a ~6 mm hot zone. Like a detent: after snapping it does not grab again until the board has left the zone.
+  const SNAP_ZONE_PX = 24;
+  let snapArmed = true;
+  let lastScroll = { y: window.scrollY, t: performance.now() };
   function snapBoard() {
-    if (touching || !window.matchMedia('(max-width:700px)').matches || $('game').classList.contains('hidden')) { return; }
+    if (!window.matchMedia('(max-width:700px)').matches || $('game').classList.contains('hidden')) { return; }
+    const now = performance.now();
+    const speed = Math.abs(window.scrollY - lastScroll.y) / Math.max(1, now - lastScroll.t);
+    lastScroll = { y: window.scrollY, t: now };
     const top = $('board').getBoundingClientRect().top;
-    if (Math.abs(top) >= 1 && Math.abs(top) <= SNAP_ZONE_PX) { window.scrollBy({ top, behavior: reducedMotion() ? 'auto' : 'smooth' }); }
+    if (Math.abs(top) > SNAP_ZONE_PX) { snapArmed = true; return; }
+    if (!snapArmed || speed > 2.5) { return; }   // a fast fling passes through
+    snapArmed = false;
+    if (Math.abs(top) >= 1) { window.scrollTo(0, window.scrollY + top); }
   }
-  window.addEventListener('scroll', () => { clearTimeout(snapTimer); snapTimer = setTimeout(snapBoard, 140); }, { passive: true });
-  window.addEventListener('touchstart', () => { touching = true; }, { passive: true });
-  window.addEventListener('touchend', () => { touching = false; clearTimeout(snapTimer); snapTimer = setTimeout(snapBoard, 140); }, { passive: true });
+  window.addEventListener('scroll', snapBoard, { passive: true });
+
+  // Phone format: card height is calculated once per game (pessimistic for the viewport) and then kept,
+  // so overlays during the game (round summary, Stechen, hints) never resize the cards.
+  let fittedWidth = 0;
+  function fitBoard() {
+    const seats = $('seats');
+    seats.style.removeProperty('--card-h');
+    fittedWidth = window.innerWidth;
+    if (!window.matchMedia('(max-width:700px)').matches) { return; }
+    const board = $('board');
+    const cards = [...seats.children];
+    if (!cards.length) { return; }
+    const cardMin = Math.max(...cards.map(c => c.offsetHeight));
+    const cols = getComputedStyle(seats).gridTemplateColumns.split(' ').length;
+    const rows = Math.ceil(cards.length / cols);
+    const bs = getComputedStyle(board);
+    const overhead = parseFloat(bs.paddingTop) + parseFloat(bs.paddingBottom) + parseFloat(bs.rowGap || 0) + (rows - 1) * parseFloat(getComputedStyle(seats).rowGap || 0);
+    const tableNeed = window.innerHeight <= 700 ? 450 : 490;   // corners, middle, dice, throw name, two rows of buttons
+    const fit = (window.innerHeight - overhead - tableNeed) / rows;
+    seats.style.setProperty('--card-h', Math.round(Math.max(cardMin, Math.min(fit, cardMin * 1.6))) + 'px');
+  }
+  window.addEventListener('resize', () => { if (st && window.innerWidth !== fittedWidth) { fitBoard(); } });
+
+  // ------------------------------------------------------------------ shake to roll (device motion)
+
+  // Detects a shake (several strong acceleration peaks within a short time) and rolls like the WÜRFELN button.
+  const SHAKE = { threshold: 13, peaks: 3, windowMs: 800, gapMs: 90, cooldownMs: 1300 };
+  let motionListening = false;
+  let shakePeaks = [];
+  let shakeBlockedUntil = 0;
+  /** Must be called directly from a tap: iOS Safari only asks for motion access inside a user gesture. */
+  function enableMotion() {
+    const info = $('shakeInfo');
+    if (typeof window.DeviceMotionEvent === 'undefined') { info.textContent = 'Dieses Gerät meldet keine Bewegung.'; return; }
+    const listen = () => { if (!motionListening) { window.addEventListener('devicemotion', onMotion); motionListening = true; } info.textContent = ''; };
+    if (typeof DeviceMotionEvent.requestPermission === 'function') {
+      DeviceMotionEvent.requestPermission()
+        .then(r => { if (r === 'granted') { listen(); } else { info.textContent = 'Bewegungssensor nicht freigegeben – in Safari erneut erlauben.'; } })
+        .catch(() => { info.textContent = 'Bewegungssensor konnte nicht freigegeben werden.'; });
+    } else {
+      listen();
+    }
+  }
+  function onMotion(e) {
+    if (!setup.shake || !st) { return; }
+    const a = e.acceleration && e.acceleration.x !== null ? e.acceleration : null;
+    const g = e.accelerationIncludingGravity;
+    let force;
+    if (a) { force = Math.hypot(a.x || 0, a.y || 0, a.z || 0); }
+    else if (g && g.x !== null) { force = Math.abs(Math.hypot(g.x || 0, g.y || 0, g.z || 0) - 9.81); }
+    else { return; }
+    const now = performance.now();
+    if (now < shakeBlockedUntil || force < SHAKE.threshold) { return; }
+    if (shakePeaks.length && now - shakePeaks[shakePeaks.length - 1] < SHAKE.gapMs) { return; }
+    shakePeaks = shakePeaks.filter(t => now - t < SHAKE.windowMs).concat(now);
+    if (shakePeaks.length < SHAKE.peaks) { return; }
+    shakePeaks = [];
+    shakeBlockedUntil = now + SHAKE.cooldownMs;
+    const actor = E.actor(st);
+    if (actor.kind !== 'turn' || isCpu(actor.seat) || showcase || !E.canRoll(st)) { return; }
+    if (navigator.vibrate) { navigator.vibrate(40); }
+    act(doRoll);
+  }
 
   renderSetup();
 })();

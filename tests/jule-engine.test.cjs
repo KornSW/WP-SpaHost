@@ -192,7 +192,7 @@ test('AI discard: must roll when beaten, stops on a sure full escape', () => {
 test('full computer matches terminate and conserve 13 sticks and 3 caps', () => {
   for (let m = 0; m < 60; m++) {
     const rng = E.createRandom(1000 + m);
-    const n = 2 + (m % 4);
+    const n = 2 + (m % 5);   // 2..6 players
     const st = match(n);
     st.players.forEach(p => { p.type = 'cpu'; });
     let steps = 0;
