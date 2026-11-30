@@ -4,6 +4,11 @@
 
 *(none)*
 
+## v 0.2.14
+released **2026-11-30**, including:
+ - screen opt
+
+
 ## v 0.2.13
 released **2026-11-30**, including:
  - Merge branch 'master' of https://github.com/KornSW/WP-SpaHost
