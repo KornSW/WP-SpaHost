@@ -31,7 +31,7 @@
 
   /**
    * Classifies three dice (order irrelevant). Ranking (high to low):
-   * Moor 111 > Jule 421 > mit 6..mit 3 (611..311) > Drei Dicke 666..222 > mit 2 (211) > Straßen 654..321 > Zahlen (descending).
+   * Moor 111 > Jule 124 > mit 6..mit 3 (116..113) > Drei Dicke 666..222 > mit 2 (112) > Straßen 654..321 > Zahlen (descending).
    * Values in Holz: Moor 8, Jule 7, mit X = X, Drei Dicke 3, Straße 2, Zahl 1.
    */
   function classify(dice) {
@@ -48,11 +48,13 @@
     else if (a === b && b === c) { cat = 'dicke'; rank = 4000 + a; value = 3; name = 'Drei Dicke'; }
     else if (b === a + 1 && c === b + 1) { cat = 'strasse'; rank = 2000 + c; value = 2; name = key === '123' ? 'Achtzehn' : 'Straße'; }
     else { cat = 'zahl'; rank = 1000 + Number(desc); value = 1; name = HISTORIC[key] || ''; }
+    // Owner notation: throws with ones (Moor 111, Jule 124, mit X 11X) ascending, everything else descending (422, 654).
+    const notation = cat === 'moor' || cat === 'jule' || cat === 'mit' ? key : desc;
     const info = Object.freeze({
-      key, desc, cat, rank, value, name,
+      key, desc, notation, cat, rank, value, name,
       historic: HISTORIC[key] || '',
       saying: SAYINGS[key] || '',
-      label: name ? name + ' (' + desc + ')' : desc
+      label: name ? name + ' (' + notation + ')' : notation
     });
     classCache.set(key, info);
     return info;

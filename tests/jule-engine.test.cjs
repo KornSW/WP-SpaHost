@@ -25,6 +25,9 @@ test('stick values and names', () => {
   assert.equal(E.classify([6,5,6]).name, 'Der alte Mann');
   assert.equal(E.classify([5,2,1]).value, 1, 'historical names carry no value');
   assert.equal(E.classify([4,2,6]).label, '642');
+  assert.equal(E.classify([5,1,1]).label, 'mit 5 (115)', 'throws with ones are written ascending');
+  assert.equal(E.classify([4,2,1]).notation, '124');
+  assert.equal(E.classify([2,4,2]).notation, '422');
 });
 
 test('56 distinct throws, probabilities sum to one', () => {

@@ -15,7 +15,7 @@ The implemented interpretation is the house variant of the **TTC Ginsheim**. Reg
 
 - Three fair dice, 2–5 seats (seat 1 human, others human or computer). Every player has **up to 3 throws**, may stop earlier (and should, when the position cannot improve – e.g. "Ausverkauft" and already better than at least one other player). No first-player throw cap.
 - Dice may be left lying between throws ("liegenlassen"); once lying they never go back into the cup (permanent hold). Streets / Drei Dicke may be assembled across throws.
-- Ranking high → low: **Moor** (111) > **Jule** (421) > **mit 6 … mit 3** (611 … 311) > **Drei Dicke** (666 … 222) > **mit 2** (211) > **Straßen** (654 > 543 > 432 > 321) > **Zahlenwürfe** (descending number, 665 … 221).
+- Ranking high → low: **Moor** (111) > **Jule** (124) > **mit 6 … mit 3** (116 … 113) > **Drei Dicke** (666 … 222) > **mit 2** (112) > **Straßen** (654 > 543 > 432 > 321) > **Zahlenwürfe** (descending number, 665 … 221).
 - Value in Holz: Moor **8 Holz**, Jule 7, mit X = X, Drei Dicke 3, every Straße 2, Zahlenwurf 1.
 
 ### Inner game (13 Holz)
@@ -47,13 +47,17 @@ Relevant ties (lowest in Verteilen, highest in Abwerfen) are decided after the r
 | Mauern | stopping early on a weak but already safe throw |
 | Deckel | crown cap of the outer match; "abspielen" = playing caps away |
 | Moor | 111 |
-| Jule | 421 |
-| mit X | 11X, spoken "mit 6", "mit 3" … ("mit 2" ranks below Drei Dicke) |
+| Jule | 124 |
+| mit X | 11X (written 116, 115 …), spoken "mit 6", "mit 3" … ("mit 2" ranks below Drei Dicke) |
 | Drei Dicke | three equal dice except 111 |
 | Straße / Achtzehn | three consecutive; 321 is called **Achtzehn** |
 | Jette | 221 – saying **„Nach der Jette komme Fette“** |
 | Frankfurter Julie / Lujule | 521 (preserve spelling) |
 | Der alte Mann | 665 |
+
+**Notation (owner):** throws with ones are written ascending – Moor 111, Jule 124, mit X 11X (e.g. 115); all others descending – Zahlen 422/665, Straßen 654, Drei Dicke 555 (`classify().notation`).
+
+**Table display (owner):** top left `TIEF <lowest throw>`, top right `<highest throw> HOCH` (live, incl. the current throw). Deckel still in the middle as circles above the middle Holz (no "Mitte" caption). Middle counter `13 (4 verkauft)` / `8 (ausverkauft)`: the Holz the current highest throw would sell are shifted down and red. The active player's own Holz and Deckel sit next to the Würfeln/Fertig buttons; when discarding with the currently highest throw, the Holz to be discarded are shifted up and green. A turn ended by the last allowed throw stays visible for 2 s before the game moves on. Buttons: `WÜRFELN n/3` (next throw / limit) and `Einpacken und Weiter` (stop); no separate "Am Zug" line. The round summary can be collapsed to a slim bar (remembered per browser). Holz and Deckel fly between the middle and the player cards whenever they change owner (respects reduced motion).
 
 Keep names/sayings separate from classification (`classify()` returns `name`, `historic`, `saying`, `label`) so they can be localized without touching rules.
 
