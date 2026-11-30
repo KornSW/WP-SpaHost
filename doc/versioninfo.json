@@ -1,13 +1,13 @@
 {
-  "currentVersionWithSuffix": "0.2.14",
+  "currentVersionWithSuffix": "0.2.15",
   "releaseType": "",
-  "currentVersion": "0.2.14",
+  "currentVersion": "0.2.15",
   "currentMajor": 0,
   "currentMinor": 2,
-  "currentFix": 14,
-  "previousVersion": "0.2.13",
+  "currentFix": 15,
+  "previousVersion": "0.2.14",
   "changeGrade": "fix",
-  "versionTimeInfo": "11:40:50",
+  "versionTimeInfo": "11:53:09",
   "versionDateInfo": "2026-11-30",
-  "versionNotes": "- screen opt\n"
+  "versionNotes": "- Merge branch 'master' of https://github.com/KornSW/WP-SpaHost\n- anpassung ui format\n"
 }
