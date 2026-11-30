@@ -29,7 +29,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .chip{background:#16372d;border:1px solid #487063;border-radius:20px;padding:4px 12px;font-size:.9rem}
 .chip.hot{border-color:#f2c46b;color:#f5d69a;font-weight:700}
 .seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
-.seat{background:#16372d;border:2px solid transparent;border-radius:12px;padding:10px}
+.seat{background:#16372d;border:2px solid transparent;border-radius:12px;padding:10px;position:relative;transition:background .3s}
+.seat.hi{background:#2f7a45}
+.seat.lo{background:#7a3a34}
+.seat .pos{position:absolute;right:10px;bottom:4px;font-size:2.6rem;font-weight:800;line-height:1;color:rgba(255,255,255,.28);pointer-events:none}
+.seat.done .pos{color:rgba(255,255,255,.14)}
+.seat.active .pos{color:#f5d69a}
 .seat.active{border-color:#f2c46b;box-shadow:0 0 0 3px rgba(242,196,107,.25)}
 .seat.out{opacity:.55}
 .seat.lost{border-color:#e0705c}
@@ -39,11 +44,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .sticks span{width:5px;height:24px;background:#e7c18a;border-radius:3px}
 .caps{display:flex;gap:4px;min-height:20px}
 .caps span{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe9a8,#c9932f);border:2px dashed #7a5a1c}
-.table{background:#245b43;border:7px solid #a17b52;border-radius:28px;padding:16px 12px;text-align:center;position:relative}
-.corner{position:absolute;top:10px;font-weight:800;letter-spacing:.04em;font-size:1.05rem;color:#f5d69a}
-.corner.lo{left:16px}.corner.hi{right:16px}
-.corner b{color:#fff;font-size:1.2rem}
-.center{padding-top:22px}
+.table{background:#245b43;border:7px solid #a17b52;border-radius:28px;padding:16px 12px;text-align:center;position:relative;transition:background .3s}
+.table.hi{background:#2f7a45}
+.table.lo{background:#7a3a34}
+.corner{position:absolute;top:10px;max-width:42%;font-weight:800;color:#f5d69a;line-height:1.05}
+.corner.lo{left:18px;text-align:left}.corner.hi{right:18px;text-align:right}
+.corner .tag{font-size:.85rem;letter-spacing:.12em}
+.corner b{display:block;color:#fff;font-size:clamp(2.1rem,8.5vw,3.2rem);overflow-wrap:anywhere}
+.corner small{display:block;font-size:1rem;color:#f5d69a;font-weight:700}
+.center{padding-top:82px}
 .center .sticks{justify-content:center;gap:5px;min-height:62px}
 .center .sticks span{width:9px;height:44px;border-radius:4px}
 .sticks span{transition:transform .2s,background .2s}
@@ -63,6 +72,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .box.slim h3{margin:0}
 .dice{display:flex;gap:14px;justify-content:center;margin:14px 0 6px;flex-wrap:wrap}
 .die{width:76px;height:76px;border-radius:14px;background:#f8f1e0;color:#25322c;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:11px;gap:3px;border:3px solid transparent;position:relative;transition:transform .15s}
+.die:disabled{opacity:1;cursor:default}
 .die.blank{background:#d9d1bd;opacity:.5}
 .die.held{transform:translateY(10px);border-color:#f2c46b}
 .die.locked{border-color:#c07a3a;background:#efe3c5}
@@ -137,8 +147,10 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
       <ul class="results" id="results" aria-label="Würfe dieser Runde"></ul>
     </div>
     <section class="panel">
-      <h2>Verlauf</h2>
-      <ol class="log" id="log" reversed></ol>
+      <details id="logBox">
+        <summary>Verlauf</summary>
+        <ol class="log" id="log" reversed style="margin-top:8px"></ol>
+      </details>
     </section>
   </section>
 
@@ -197,8 +209,8 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
   let hintText = '';
   let showcase = null;   // { view } – snapshot of a finished turn, shown for SHOWCASE_MS before the game moves on
   let showTimer = null;
-  const SHOWCASE_MS = 2000;
-  const defaults = { count: 4, speed: '800', diag: false, collapseRound: false, players: [
+  const SHOWCASE_MS = 3000;
+  const defaults = { count: 4, speed: '800', diag: false, collapseRound: false, logOpen: false, players: [
     { name: 'Du', type: 'human' }, { name: 'Anni', type: 'cpu' }, { name: 'Bernd', type: 'cpu' }, { name: 'Carla', type: 'cpu' }, { name: 'Dieter', type: 'cpu' }] };
   const setup = Object.assign({}, defaults, store.get(KEY_SETUP) || {});
   if (!Array.isArray(setup.players) || setup.players.length !== 5) { setup.players = defaults.players; }
@@ -246,6 +258,8 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
   $('count').onchange = e => { setup.count = Number(e.target.value); saveSetup(); renderSetup(); };
   $('speed').onchange = e => { setup.speed = e.target.value; saveSetup(); };
   $('diag').onchange = e => { setup.diag = e.target.checked; saveSetup(); };
+  $('logBox').open = !!setup.logOpen;
+  $('logBox').addEventListener('toggle', () => { setup.logOpen = $('logBox').open; saveSetup(); });
   $('btnStart').onclick = () => {
     const saved = store.get(KEY_STATE);
     if (saved && E.isValidState(saved) && saved.match.stage !== 'ende' && !confirm('Das gespeicherte Match wird verworfen. Neues Match starten?')) { return; }
@@ -432,10 +446,35 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
     if (r && r.schobbeholz) { chips.push(el('span', { class: 'chip hot', text: '1 Holz – 1 Schmeiß' })); }
     $('status').replaceChildren(...chips);
 
+    // turn and dice
+    const turnActive = a.kind === 'turn';
+    const t = turnActive ? r.turn : { dice: [0, 0, 0], held: [false, false, false], locked: [false, false, false], throws: 0 };
+    const human = turnActive && !isCpu(seat) && !showcase;
+
+    // throws of this round so far (completed + the current one): TIEF/HOCH corners, card/table colours, sold counter
+    const live = r ? r.results.map(x => ({ seat: x.seat, info: E.classify(x.dice) })) : [];
+    if (turnActive && t.throws > 0) { live.push({ seat, info: E.classify(t.dice) }); }
+    const lowest = live.length ? live.reduce((x, y) => (y.info.rank < x.info.rank ? y : x)) : null;
+    const highest = live.length ? live.reduce((x, y) => (y.info.rank > x.info.rank ? y : x)) : null;
+    const spread = lowest && highest && lowest.info.rank !== highest.info.rank;
+    const tone = s => {
+      const x = spread ? live.find(y => y.seat === s) : null;
+      return !x ? '' : x.info.rank === highest.info.rank ? 'hi' : x.info.rank === lowest.info.rank ? 'lo' : '';
+    };
+    const corner = (tag, x) => x ? [el('span', { class: 'tag', text: tag }), el('b', { text: x.info.name || x.info.notation }), x.info.name ? el('small', { text: x.info.notation }) : ''] : [];
+    $('cornerLo').replaceChildren(...corner('TIEF', lowest));
+    $('cornerHi').replaceChildren(...corner('HOCH', highest));
+    $('cornerLo').setAttribute('aria-label', lowest ? 'Tiefster Wurf: ' + lowest.info.label : 'Tiefster Wurf');
+    $('cornerHi').setAttribute('aria-label', highest ? 'Höchster Wurf: ' + highest.info.label : 'Höchster Wurf');
+    const table = $('cornerLo').parentElement;
+    table.classList.toggle('hi', turnActive && tone(seat) === 'hi');
+    table.classList.toggle('lo', turnActive && tone(seat) === 'lo');
+
     // seats
     const resultBySeat = {};
     if (r) { r.results.forEach(x => { resultBySeat[x.seat] = x; }); }
     $('seats').replaceChildren(...st.players.map((p, i) => {
+      const pos = r ? r.order.indexOf(i) + 1 : 0;
       const inMatch = m.participants.includes(i) || m.stage === 'ende';
       const inGame = g.participants.includes(i);
       const out = !inGame || (g.phase === 'discard' && p.sticks === 0);
@@ -444,25 +483,14 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
       else if (!inMatch) { note = 'ohne Deckel – schaut zu'; }
       else if (out) { note = 'kein Holz – raus'; }
       const res = resultBySeat[i];
-      return el('div', { class: 'seat' + (i === seat ? ' active' : '') + (out && m.stage !== 'ende' ? ' out' : '') + (m.loser === i ? ' lost' : '') },
+      const cls = 'seat' + (i === seat ? ' active' : '') + (out && m.stage !== 'ende' ? ' out' : '') + (m.loser === i ? ' lost' : '') + (tone(i) ? ' ' + tone(i) : '') + (res ? ' done' : '');
+      return el('div', { class: cls },
+        pos > 0 && m.stage !== 'ende' ? el('span', { class: 'pos', text: String(pos), title: pos + '. in dieser Runde', 'aria-label': pos + '. in dieser Runde' }) : null,
         el('div', { class: 'row spread' }, el('span', { class: 'name', text: p.name }), el('span', { class: 'muted', text: p.type === 'cpu' ? 'Computer' : 'Mensch' })),
         el('div', { class: 'muted', text: holz(p.sticks) + ' · ' + p.caps + (p.caps === 1 ? ' Deckel' : ' Deckel') }),
         sticks(p.sticks), capsView(p.caps),
         el('div', { class: 'res', text: res ? E.classify(res.dice).label : (i === seat ? (a.kind === 'turn' ? 'ist dran' : 'stülpt') : note) }));
     }));
-
-    // turn and dice
-    const turnActive = a.kind === 'turn';
-    const t = turnActive ? r.turn : { dice: [0, 0, 0], held: [false, false, false], locked: [false, false, false], throws: 0 };
-    const human = turnActive && !isCpu(seat) && !showcase;
-
-    // throws of this round so far (completed + the current one), for TIEF/HOCH and the sold counter
-    const live = r ? r.results.map(x => ({ seat: x.seat, info: E.classify(x.dice) })) : [];
-    if (turnActive && t.throws > 0) { live.push({ seat, info: E.classify(t.dice) }); }
-    const lowest = live.length ? live.reduce((x, y) => (y.info.rank < x.info.rank ? y : x)) : null;
-    const highest = live.length ? live.reduce((x, y) => (y.info.rank > x.info.rank ? y : x)) : null;
-    $('cornerLo').replaceChildren(...(lowest ? ['TIEF ', el('b', { text: lowest.info.notation })] : []));
-    $('cornerHi').replaceChildren(...(highest ? [el('b', { text: highest.info.notation }), ' HOCH'] : []));
 
     // center: Deckel still in the middle, Holz with sold counter (Verteilen) or discarded pile (Abwerfen)
     const capsInMiddle = 3 - st.players.reduce((sum, p) => sum + p.caps, 0);
