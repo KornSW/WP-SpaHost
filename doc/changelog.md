@@ -4,6 +4,11 @@
 
 *(none)*
 
+## v 0.2.9
+released **2026-11-30**, including:
+ - feat: complete Jule demo game with TTC Ginsheim rules, computer players and local save
+
+
 ## v 0.2.8
 released **2026-11-28**, including:
  - fix: consistent app-scoped iOS home screen icons online and offline
