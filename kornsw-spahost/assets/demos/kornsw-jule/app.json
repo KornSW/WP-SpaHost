@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "kornsw-jule",
-  "name": "Jule – Spielvorschau",
-  "description": "Kostenlose Vorschau des regionalen Würfelspiels; vollständige Regeln folgen.",
-  "version": "0.1.0",
+  "name": "Jule",
+  "description": "Kostenloses Würfelspiel mit drei Würfeln, 13 Holz und drei Deckeln (Regeln TTC Ginsheim), Computergegner offline.",
+  "version": "1.0.0",
   "entry": "index.html",
   "access": "public",
   "catalog": "hidden",

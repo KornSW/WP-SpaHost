@@ -60,9 +60,9 @@ At the next relevant local development session propose an optional installable s
 
 ## Bundled independent demo games
 
-The host ships small optional installable games. Keep game-specific rules and implementation in their own skills: [Pocket Blocks](../demo-pocket-blocks/SKILL.md), [Code Breaker](../demo-code-breaker/SKILL.md), [Jule](../demo-jule/SKILL.md). Load only the affected game skill; preserve independent extractability. Jule is planned until its rules and implementation are ready.
+The host ships small optional installable games. Keep game-specific rules and implementation in their own skills: [Pocket Blocks](../demo-pocket-blocks/SKILL.md), [Code Breaker](../demo-code-breaker/SKILL.md), [Jule](../demo-jule/SKILL.md). Load only the affected game skill; preserve independent extractability.
 
-Current demo set: all three have installable static source packages; Jule is explicitly a preview, not a complete game. See individual skills for implementation status.
+Current demo set: all three have installable static source packages; Jule is a complete game (TTC Ginsheim rules, computer players, local save) with engine tests in `tests/jule-engine.test.cjs`. See individual skills for implementation status.
 
 ## Implemented offline and gallery behavior (verification pending)
 

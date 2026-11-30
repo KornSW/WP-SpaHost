@@ -33,7 +33,7 @@ See [project skill](https://github.com/KornSW/WP-SpaHost/blob/master/.agents/ski
 
 - [x] Pocket Blocks and Code Breaker source shells and Jule preview shell committed; explicit demo install action for all three. Actual WordPress/browser tests remain open.
 - [x] Independent game skills; Jule historical names and family-rule handover recorded.
-- [ ] Continue Jule in a dedicated session: confirm open rules in demo-jule skill, implement round/phase engine, offline computer players and local saves; test stick invariants and special throws.
+- [x] Jule complete: TTC Ginsheim rules confirmed (demo-jule skill), round/phase/cap engine, offline computer players, local saves, engine tests (`tests/jule-engine.test.cjs`). Real device/hosted verification still open (next item).
 - [ ] Verify all three through real WordPress demo installation and installed offline PWA once host caching is implemented.
 
 ## Offline robustness and gallery follow-up

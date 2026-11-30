@@ -1,7 +1,438 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jule – Spielvorschau</title><link rel="icon" href="./icon.svg"><style>
-*{box-sizing:border-box}body{margin:0;background:#102a24;color:#f4f0e4;font:16px system-ui,sans-serif;padding:16px}main{max-width:600px;margin:auto}h1{font-size:38px;margin:10px 0}h2{font-size:19px}p{line-height:1.5}.panel{background:#1c4035;border:1px solid #487063;border-radius:16px;padding:16px;margin:14px 0}label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0}button,select{font:inherit;padding:10px;border-radius:8px;border:1px solid #b8d1c4;background:#244d40;color:white}button{cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #f5ca76}.table{background:#245b43;border:7px solid #a17b52;border-radius:50%;padding:25px 12px;text-align:center}.sticks{display:flex;justify-content:center;gap:5px;margin:12px 0}.sticks span{width:5px;height:30px;background:#e7c18a;border-radius:3px}.dice{display:flex;gap:12px;justify-content:center;margin:12px 0}.die{width:64px;height:64px;border-radius:12px;background:#f8f1e0;color:#25322c;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:10px;gap:4px}.pip{border-radius:50%;background:currentColor;width:10px;height:10px;align-self:center;justify-self:center}.muted{color:#c5d9d1;font-size:.9rem}.badge{display:inline-block;padding:5px 9px;border:1px solid #d7bb83;border-radius:8px;color:#f5d69a}#result{min-height:3em;font-weight:bold}#seats{display:grid;gap:4px}.seat{background:#16372d;padding:8px;border-radius:8px}</style></head><body><main><span class="badge">ALPHA · Spielvorschau</span><h1>Jule</h1><p>Das klassische Würfelspiel mit drei Würfeln und 13 Hölzchen.</p><section class="panel"><h2>Mitspieler</h2><label>Anzahl <select id="count"><option>2</option><option>3</option><option selected>4</option><option>5</option></select></label><div id="players"></div></section><section class="panel"><h2>Würfeltisch</h2><div class="table"><div id="seats"></div><div class="sticks" id="sticks" aria-label="13 Hölzchen"></div><div>13 Hölzchen in der Mitte</div><div class="dice" id="dice"></div><button id="roll">Probewurf</button><p id="result" role="status"></p></div><p class="muted">Nur Würfel- und Namensvorschau: keine Spielrunden, Wertung, Hölzchenverteilung oder Computerzüge. Die vollständigen Familienregeln werden noch abgestimmt.</p></section><p class="muted">Kostenlose Demo · Keine Anmeldung · Keine externen Dienste</p></main><script>
-const $=id=>document.getElementById(id),types=['Mensch','Computer','Computer','Computer','Computer'];const names={'111':'Moor','124':'Jule','125':'Frankfurter Julie / Lujule','122':'Jette','566':'Der alte Mann'};const layouts={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-function seats(){$('seats').replaceChildren();for(let i=0;i<Number($('count').value);i++){let d=document.createElement('div');d.className='seat';d.textContent='Spieler '+(i+1)+' · '+types[i]+' · 0 Hölzchen';$('seats').append(d)}}
-function config(){$('players').replaceChildren();for(let i=0;i<Number($('count').value);i++){let l=document.createElement('label');l.textContent='Spieler '+(i+1);if(i===0){let s=document.createElement('span');s.textContent='Mensch';l.append(s)}else{let s=document.createElement('select');s.setAttribute('aria-label','Spieler '+(i+1));for(let t of ['Mensch','Computer']){let o=document.createElement('option');o.textContent=t;s.append(o)}s.value=types[i];s.onchange=()=>{types[i]=s.value;seats()};l.append(s)}$('players').append(l)}seats()}
-function show(values){$('dice').replaceChildren();for(let v of values){let d=document.createElement('div');d.className='die';d.setAttribute('role','img');d.setAttribute('aria-label','Würfel '+v);for(let j=0;j<9;j++){let p=document.createElement('span');if(layouts[v].includes(j))p.className='pip';d.append(p)}$('dice').append(d)}let sorted=[...values].sort((a,b)=>a-b),key=sorted.join(''),label=names[key]||(sorted[0]===sorted[2]?'Drei Dicke':sorted[1]===sorted[0]+1&&sorted[2]===sorted[1]+1?'Straße':'Zahlenwurf');$('result').textContent=[...sorted].reverse().join('')+' · '+label+(key==='122'?' – Nach der Jette komme Fette':'')}
-for(let i=0;i<13;i++)$('sticks').append(document.createElement('span'));$('count').onchange=config;$('roll').onclick=()=>show(Array.from({length:3},()=>1+Math.floor(Math.random()*6)));config();show([1,2,4]);</script></body></html>
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jule</title>
+<link rel="icon" href="./icon.svg">
+<style>
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:#102a24;color:#f4f0e4;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:12px}
+main{max-width:980px;margin:auto}
+h1{font-size:34px;margin:4px 0}
+h2{font-size:18px;margin:0 0 10px}
+p{margin:6px 0}
+.panel{background:#1c4035;border:1px solid #487063;border-radius:16px;padding:14px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.spread{justify-content:space-between}
+button,select,input{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid #b8d1c4;background:#244d40;color:#fff;min-height:44px}
+input{background:#163a30;width:100%}
+button{cursor:pointer}
+button.primary{background:#f2c46b;color:#1e2a22;border-color:#f2c46b;font-weight:700}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #f5ca76;outline-offset:2px}
+.muted{color:#c5d9d1;font-size:.9rem}
+.badge{display:inline-block;padding:3px 9px;border:1px solid #d7bb83;border-radius:8px;color:#f5d69a;font-size:.85rem}
+.setup-grid{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
+.status{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{background:#16372d;border:1px solid #487063;border-radius:20px;padding:4px 12px;font-size:.9rem}
+.chip.hot{border-color:#f2c46b;color:#f5d69a;font-weight:700}
+.seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.seat{background:#16372d;border:2px solid transparent;border-radius:12px;padding:10px}
+.seat.active{border-color:#f2c46b;box-shadow:0 0 0 3px rgba(242,196,107,.25)}
+.seat.out{opacity:.55}
+.seat.lost{border-color:#e0705c}
+.seat .name{font-weight:700;overflow-wrap:anywhere}
+.seat .res{min-height:1.4em;font-size:.9rem;color:#f5d69a}
+.sticks{display:flex;flex-wrap:wrap;gap:3px;min-height:26px;align-items:center}
+.sticks span{width:5px;height:24px;background:#e7c18a;border-radius:3px}
+.caps{display:flex;gap:4px;min-height:20px}
+.caps span{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe9a8,#c9932f);border:2px dashed #7a5a1c}
+.table{background:#245b43;border:7px solid #a17b52;border-radius:28px;padding:16px 12px;text-align:center}
+.center .sticks{justify-content:center}
+.dice{display:flex;gap:14px;justify-content:center;margin:14px 0 6px;flex-wrap:wrap}
+.die{width:76px;height:76px;border-radius:14px;background:#f8f1e0;color:#25322c;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:11px;gap:3px;border:3px solid transparent;position:relative;transition:transform .15s}
+.die.blank{background:#d9d1bd;opacity:.5}
+.die.held{transform:translateY(10px);border-color:#f2c46b}
+.die.locked{border-color:#c07a3a;background:#efe3c5}
+.die .tag{position:absolute;bottom:-24px;left:0;right:0;font-size:.75rem;color:#f5d69a}
+.pip{border-radius:50%;background:currentColor;width:12px;height:12px;align-self:center;justify-self:center}
+.die.rolling{animation:shake .35s}
+@keyframes shake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.die.rolling{animation:none}.die{transition:none}}
+.controls{margin-top:26px;justify-content:center}
+.throw{font-size:1.25rem;font-weight:700;min-height:1.6em}
+.saying{color:#f5d69a;font-style:italic;min-height:1.4em}
+.results{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px;text-align:left}
+.results li{background:#1c4a38;border-radius:8px;padding:5px 9px;font-size:.92rem}
+.box{background:#16372d;border:1px solid #f2c46b;border-radius:14px;padding:12px;margin-top:12px;text-align:left}
+.box h3{margin:0 0 6px;font-size:1.05rem;color:#f5d69a}
+.log{max-height:280px;overflow:auto;padding-left:2.6em;margin:0;font-size:.9rem}
+.log li{margin:2px 0}
+.log .k-result,.log .k-game,.log .k-match{color:#f5d69a}
+.log .k-ai{color:#a8c8bd;font-size:.82rem}
+details summary{cursor:pointer;font-weight:700}
+.rules li{margin:3px 0}
+.hidden{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
+</style>
+</head>
+<body>
+<main>
+  <div class="row spread">
+    <div><h1>Jule</h1><p class="muted">Würfelspiel mit drei Würfeln, 13 Holz und drei Deckeln.</p></div>
+    <div class="row">
+      <button id="btnMenu" class="hidden" data-fid="menu">Menü</button>
+    </div>
+  </div>
+
+  <section id="setup" class="panel" aria-labelledby="setupTitle">
+    <h2 id="setupTitle">Neues Match</h2>
+    <div class="row"><label for="count">Anzahl Spieler</label>
+      <select id="count"><option>2</option><option>3</option><option selected>4</option><option>5</option></select></div>
+    <div id="playerRows" class="setup-grid" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:12px">
+      <label for="speed">Tempo der Computer</label>
+      <select id="speed"><option value="1400">Gemütlich</option><option value="800" selected>Normal</option><option value="300">Schnell</option></select>
+      <label><input id="diag" type="checkbox" style="width:auto;min-height:0"> Überlegungen der Computer anzeigen</label>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button id="btnStart" class="primary">Match starten</button>
+      <button id="btnResume" class="hidden">Gespeichertes Match fortsetzen</button>
+    </div>
+  </section>
+
+  <section id="game" class="hidden" aria-label="Spiel">
+    <div class="status" id="status"></div>
+    <div class="seats" id="seats"></div>
+    <div class="panel table" style="margin-top:12px">
+      <div class="center" id="centerPile"></div>
+      <p id="turnInfo" class="throw" role="status" aria-live="polite"></p>
+      <div class="dice" id="dice"></div>
+      <div class="throw" id="throwName"></div>
+      <div class="saying" id="saying"></div>
+      <div class="row controls" id="controls">
+        <button id="btnRoll" class="primary" data-fid="roll">Würfeln <kbd>W</kbd></button>
+        <button id="btnStop" data-fid="stop">Fertig <kbd>F</kbd></button>
+        <button id="btnHint" data-fid="hint">Tipp</button>
+      </div>
+      <p id="hint" class="muted"></p>
+      <div id="stechen" class="box hidden" aria-live="polite"></div>
+      <div id="pause" class="box hidden" aria-live="polite"></div>
+      <ul class="results" id="results" aria-label="Würfe dieser Runde"></ul>
+    </div>
+    <section class="panel">
+      <h2>Verlauf</h2>
+      <ol class="log" id="log" reversed></ol>
+    </section>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>Spielregeln (Variante TTC Ginsheim)</summary>
+      <ul class="rules">
+        <li>2–5 Spieler, drei Würfel, 13 Holz in der Mitte. Jeder hat bis zu drei Würfe, darf aber jederzeit aufhören.</li>
+        <li>Würfel dürfen zwischen den Würfen liegen bleiben. Was einmal liegt, kommt nicht wieder in den Becher. Würfel antippen oder Taste <kbd>1</kbd>–<kbd>3</kbd>.</li>
+        <li>Rangfolge: Moor (111) &gt; Jule (421) &gt; mit 6 … mit 3 (611 … 311) &gt; Drei Dicke (666 … 222) &gt; mit 2 (211) &gt; Straßen (654 … 321 „Achtzehn“) &gt; Zahlenwürfe (665 … 221).</li>
+        <li>Wert: Moor 8 Holz, Jule 7, mit X = X Holz, Drei Dicke 3, Straße 2, Zahl 1.</li>
+        <li><b>Verteilen:</b> Der niedrigste Wurf frisst so viel Holz aus der Mitte, wie der höchste Wurf wert ist. Ist der höchste Wurf mehr wert als in der Mitte liegt, ist das „Ausverkauft“.</li>
+        <li><b>1 Holz – 1 Schmeiß:</b> Liegt nur noch das Schobbeholz in der Mitte, hat jeder nur einen Wurf.</li>
+        <li><b>Abwerfen:</b> Ist die Mitte leer, spielen nur noch Spieler mit Holz. Der höchste Wurf wirft so viel eigenes Holz ab, wie er wert ist. Wer kein Holz mehr hat, ist raus. Der letzte mit Holz verliert das Spiel. Hat einer alles Holz, ist das ein Durchmarsch.</li>
+        <li><b>Stechen (rückwärts stülpen):</b> Bei Gleichstand stülpt der letzte Werfer einen Würfel und sagt an, ob „hoch“ oder „tief“ gewinnt. Der Spieler vor ihm hebt den Becher ab, dann geht es rückwärts weiter. Bei erneutem Gleichstand wird in umgekehrter Reihenfolge wiederholt.</li>
+        <li>Es beginnt immer der Spieler nach dem, der Holz gefressen, abgeworfen oder einen Deckel bekommen hat.</li>
+        <li><b>Deckel:</b> Der Verlierer jedes Spiels bekommt einen Deckel, bis alle drei verteilt sind. Wer alle drei bekommt, hat sofort verloren (Durchmarsch). Sonst spielen nur die Deckelhalter weiter. Wer in einem Spiel zuerst alles Holz los ist, legt einen Deckel ab – sind mehrere gleichzeitig raus, legt jeder von ihnen einen ab. Liegen die übrigen Deckel bei einer Person, hat sie das Match verloren.</li>
+        <li>Namen ohne eigenen Wert: Jette (221) – „Nach der Jette komme Fette“, Frankfurter Julie / Lujule (521), Der alte Mann (665).</li>
+      </ul>
+    </details>
+  </section>
+  <p class="muted">Kostenlose Demo · läuft komplett lokal · keine Anmeldung · keine externen Dienste · Spielstand wird in diesem Browser gespeichert.</p>
+</main>
+<script src="./jule-engine.js"></script>
+<script>
+(function () {
+  'use strict';
+  const E = window.JuleEngine;
+  const KEY_STATE = 'kornsw-jule.v1.state';
+  const KEY_SETUP = 'kornsw-jule.v1.setup';
+  const $ = id => document.getElementById(id);
+  const LAYOUT = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+
+  const rng = () => {
+    if (window.crypto && crypto.getRandomValues) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; }
+    return Math.random();
+  };
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage unavailable: play without save */ } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
+  };
+
+  let st = null;
+  let timer = null;
+  let rollingSeat = -1;
+  let hintText = '';
+  const defaults = { count: 4, speed: '800', diag: false, players: [
+    { name: 'Du', type: 'human' }, { name: 'Anni', type: 'cpu' }, { name: 'Bernd', type: 'cpu' }, { name: 'Carla', type: 'cpu' }, { name: 'Dieter', type: 'cpu' }] };
+  const setup = Object.assign({}, defaults, store.get(KEY_SETUP) || {});
+  if (!Array.isArray(setup.players) || setup.players.length !== 5) { setup.players = defaults.players; }
+
+  function el(tag, attrs, ...children) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === false || v === null || v === undefined) { continue; }
+      if (k === 'class') { e.className = v; } else if (k === 'text') { e.textContent = v; } else if (k.startsWith('on')) { e.addEventListener(k.slice(2), v); } else { e.setAttribute(k, v === true ? '' : v); }
+    }
+    for (const c of children) { if (c !== null && c !== undefined && c !== false) { e.append(c.nodeType ? c : document.createTextNode(String(c))); } }
+    return e;
+  }
+  function sticks(n) { const box = el('div', { class: 'sticks', 'aria-hidden': 'true' }); for (let i = 0; i < n; i++) { box.append(el('span')); } return box; }
+  function capsView(n) { const box = el('div', { class: 'caps', 'aria-hidden': 'true' }); for (let i = 0; i < n; i++) { box.append(el('span')); } return box; }
+  function holz(n) { return n + ' Holz'; }
+
+  // ------------------------------------------------------------------ setup
+
+  function renderSetup() {
+    $('count').value = String(setup.count);
+    $('speed').value = setup.speed;
+    $('diag').checked = !!setup.diag;
+    const rows = $('playerRows');
+    rows.replaceChildren();
+    for (let i = 0; i < setup.count; i++) {
+      const p = setup.players[i];
+      rows.append(el('label', { for: 'pn' + i, text: 'Spieler ' + (i + 1) }));
+      rows.append(el('input', { id: 'pn' + i, value: p.name, maxlength: 24, autocomplete: 'off', oninput: e => { p.name = e.target.value; saveSetup(); } }));
+      if (i === 0) {
+        rows.append(el('span', { class: 'chip', text: 'Mensch' }));
+      } else {
+        const s = el('select', { 'aria-label': 'Typ Spieler ' + (i + 1), onchange: e => { p.type = e.target.value; saveSetup(); } },
+          el('option', { value: 'human', text: 'Mensch' }), el('option', { value: 'cpu', text: 'Computer' }));
+        s.value = p.type;
+        rows.append(s);
+      }
+    }
+    const saved = store.get(KEY_STATE);
+    $('btnResume').classList.toggle('hidden', !(saved && E.isValidState(saved) && saved.match.stage !== 'ende'));
+  }
+  function saveSetup() { store.set(KEY_SETUP, setup); }
+
+  $('count').onchange = e => { setup.count = Number(e.target.value); saveSetup(); renderSetup(); };
+  $('speed').onchange = e => { setup.speed = e.target.value; saveSetup(); };
+  $('diag').onchange = e => { setup.diag = e.target.checked; saveSetup(); };
+  $('btnStart').onclick = () => {
+    const saved = store.get(KEY_STATE);
+    if (saved && E.isValidState(saved) && saved.match.stage !== 'ende' && !confirm('Das gespeicherte Match wird verworfen. Neues Match starten?')) { return; }
+    st = E.newMatch({ players: setup.players.slice(0, setup.count) });
+    showGame();
+  };
+  $('btnResume').onclick = () => { const saved = store.get(KEY_STATE); if (saved && E.isValidState(saved)) { st = saved; showGame(); } };
+  $('btnMenu').onclick = () => { clearTimeout(timer); st = null; $('game').classList.add('hidden'); $('setup').classList.remove('hidden'); $('btnMenu').classList.add('hidden'); renderSetup(); };
+
+  function showGame() {
+    $('setup').classList.add('hidden');
+    $('game').classList.remove('hidden');
+    $('btnMenu').classList.remove('hidden');
+    update();
+  }
+
+  // ------------------------------------------------------------------ game actions
+
+  function act(fn) {
+    if (!st) { return; }
+    try { fn(); } catch (err) { console.warn(err); return; }
+    hintText = '';
+    update();
+  }
+  function update() { store.set(KEY_STATE, st); render(); schedule(); }
+
+  const isCpu = seat => seat >= 0 && st.players[seat].type === 'cpu';
+  const humansInGame = () => st.game.participants.some(s => st.players[s].type === 'human');
+
+  function schedule() {
+    clearTimeout(timer);
+    if (!st) { return; }
+    const a = E.actor(st);
+    const delay = Number(setup.speed);
+    if (a.kind === 'pause' && !humansInGame()) { timer = setTimeout(() => act(() => E.next(st)), delay * 3); return; }
+    if ((a.kind === 'turn' || a.kind === 'announce' || a.kind === 'stechen') && isCpu(a.seat)) { timer = setTimeout(cpuStep, delay); }
+  }
+
+  function doRoll() {
+    rollingSeat = E.currentSeat(st);
+    E.roll(st, rng);
+  }
+
+  function cpuStep() {
+    if (!st) { return; }
+    const a = E.actor(st);
+    if (!isCpu(a.seat)) { return; }
+    if (a.kind === 'announce') { act(() => E.stechenAnnounce(st, rng() < 0.5 ? 'hoch' : 'tief', rng)); return; }
+    if (a.kind === 'stechen') { act(() => E.stechenRoll(st, rng)); return; }
+    const t = st.round.turn;
+    if (t.throws === 0) { act(doRoll); return; }
+    const choice = E.aiTurn(st);
+    if (setup.diag && choice.diag) { st.log.push({ n: ++st.seq, kind: 'ai', text: st.players[a.seat].name + ' überlegt: ' + describeDiag(choice) }); }
+    if (choice.type === 'stop') { act(() => E.stop(st)); return; }
+    const sameHolds = [0, 1, 2].every(i => t.held[i] === choice.keep.includes(i));
+    if (!sameHolds) {
+      act(() => E.setHolds(st, choice.keep));
+      clearTimeout(timer);
+      timer = setTimeout(() => act(doRoll), Number(setup.speed));
+      return;
+    }
+    act(doRoll);
+  }
+
+  function pct(x) { return Math.round(x * 100) + ' %'; }
+  function describeDiag(c) {
+    const d = c.diag;
+    const action = c.type === 'stop' ? 'bleibt stehen' : 'würfelt weiter' + (c.keep.length ? ' (lässt liegen: ' + c.keep.map(i => st.round.turn.dice[i]).join(', ') + ')' : '');
+    const metric = d.phase === 'dist'
+      ? 'Risiko Holz fressen ' + pct(d.pLose) + (d.pLose > 0 ? ', ~' + d.expSticks.toFixed(1) + ' Holz' : '')
+      : 'Chance abzuwerfen ' + pct(d.pWin) + ' (' + holz(d.discard) + (d.escape ? ', alles los' : '') + ')';
+    return d.label + ' → ' + action + '. ' + metric + (d.threshold ? '; Maßstab ' + d.threshold : '') + '; noch ' + d.throwsLeft + ' Würfe.';
+  }
+
+  // ------------------------------------------------------------------ rendering
+
+  function dieView(value, i, t, canToggle) {
+    const held = t.held[i]; const locked = t.locked[i];
+    const label = value ? 'Würfel ' + (i + 1) + ': ' + value + (locked ? ', liegt fest' : held ? ', liegen gelassen' : '') : 'Würfel ' + (i + 1) + ': noch nicht geworfen';
+    const b = el('button', { class: 'die' + (value ? '' : ' blank') + (held ? ' held' : '') + (locked ? ' locked' : '') + (rollingSeat >= 0 && !locked && value ? ' rolling' : ''),
+      'aria-label': label, 'aria-pressed': value ? String(held) : false, disabled: !canToggle, 'data-fid': 'die' + i,
+      onclick: () => act(() => E.toggleHold(st, i)) });
+    for (let j = 0; j < 9; j++) { b.append(el('span', { class: value && LAYOUT[value].includes(j) ? 'pip' : '' })); }
+    if (value && (held || locked)) { b.append(el('span', { class: 'tag', text: locked ? 'liegt fest' : 'liegt' })); }
+    return b;
+  }
+
+  function render() {
+    const focusId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.fid : null;
+    const m = st.match; const g = st.game; const r = st.round;
+    const a = E.actor(st);
+    const seat = a.seat;
+
+    // status chips
+    const chips = [];
+    chips.push(el('span', { class: 'chip', text: m.stage === 'verteilen' ? 'Deckel verteilen · ' + m.capsGiven + ' von 3 vergeben' : m.stage === 'abspielen' ? 'Deckel abspielen · noch ' + m.capsInPlay + ' im Spiel' : 'Match beendet' }));
+    chips.push(el('span', { class: 'chip', text: 'Spiel ' + g.no + ' · Runde ' + (r ? r.no : 1) }));
+    chips.push(el('span', { class: 'chip hot', text: g.phase === 'dist' ? 'Verteilen' : 'Abwerfen' }));
+    if (r && r.schobbeholz) { chips.push(el('span', { class: 'chip hot', text: '1 Holz – 1 Schmeiß' })); }
+    $('status').replaceChildren(...chips);
+
+    // seats
+    const resultBySeat = {};
+    if (r) { r.results.forEach(x => { resultBySeat[x.seat] = x; }); }
+    $('seats').replaceChildren(...st.players.map((p, i) => {
+      const inMatch = m.participants.includes(i) || m.stage === 'ende';
+      const inGame = g.participants.includes(i);
+      const out = !inGame || (g.phase === 'discard' && p.sticks === 0);
+      let note = '';
+      if (m.stage === 'ende' && m.loser === i) { note = 'hat das Match verloren'; }
+      else if (!inMatch) { note = 'ohne Deckel – schaut zu'; }
+      else if (out) { note = 'kein Holz – raus'; }
+      const res = resultBySeat[i];
+      return el('div', { class: 'seat' + (i === seat ? ' active' : '') + (out && m.stage !== 'ende' ? ' out' : '') + (m.loser === i ? ' lost' : '') },
+        el('div', { class: 'row spread' }, el('span', { class: 'name', text: p.name }), el('span', { class: 'muted', text: p.type === 'cpu' ? 'Computer' : 'Mensch' })),
+        el('div', { class: 'muted', text: holz(p.sticks) + ' · ' + p.caps + (p.caps === 1 ? ' Deckel' : ' Deckel') }),
+        sticks(p.sticks), capsView(p.caps),
+        el('div', { class: 'res', text: res ? E.classify(res.dice).label : (i === seat ? (a.kind === 'turn' ? 'ist dran' : 'stülpt') : note) }));
+    }));
+
+    // center
+    $('centerPile').replaceChildren(el('div', { class: 'muted', text: g.phase === 'dist' ? 'Mitte' : 'Abgeworfen' }), sticks(g.center), el('div', { text: holz(g.center) + (g.phase === 'dist' ? ' in der Mitte' : ' abgeworfen') }));
+
+    // turn and dice
+    const turnActive = a.kind === 'turn';
+    const t = turnActive ? r.turn : { dice: [0, 0, 0], held: [false, false, false], locked: [false, false, false], throws: 0 };
+    const human = turnActive && !isCpu(seat);
+    $('turnInfo').textContent = turnActive
+      ? 'Am Zug: ' + st.players[seat].name + ' · ' + t.throws + ' von ' + r.maxThrows + (r.maxThrows === 1 ? ' Wurf' : ' Würfen') +(isCpu(seat) ? ' · Computer überlegt …' : '')
+      : (a.kind === 'announce' || a.kind === 'stechen' ? 'Stechen' : '');
+    $('dice').replaceChildren(...t.dice.map((v, i) => dieView(v, i, t, human && E.canToggle(st, i))));
+    rollingSeat = -1;
+    const info = t.throws ? E.classify(t.dice) : null;
+    $('throwName').textContent = info ? info.label + ' · ' + holz(info.value) : '';
+    $('saying').textContent = info && info.saying ? '„' + info.saying + '“' : '';
+    $('controls').classList.toggle('hidden', !human);
+    $('btnRoll').disabled = !E.canRoll(st);
+    $('btnStop').disabled = !E.canStop(st);
+    $('btnHint').disabled = !E.canStop(st) || !E.canRoll(st);
+    $('hint').textContent = hintText;
+
+    // results of this round
+    $('results').replaceChildren(...(r ? r.results : []).map(x => {
+      const ci = E.classify(x.dice);
+      return el('li', { text: st.players[x.seat].name + ': ' + ci.label + ' · ' + x.throws + (x.throws === 1 ? ' Wurf' : ' Würfe') });
+    }));
+
+    renderStechen(a);
+    renderPause();
+
+    // log
+    const items = st.log.slice(-80).reverse().filter(e => setup.diag || e.kind !== 'ai');
+    $('log').replaceChildren(...items.map(e => el('li', { class: 'k-' + e.kind, text: e.text })));
+
+    if (focusId) { const f = document.querySelector('[data-fid="' + focusId + '"]'); if (f && !f.disabled) { f.focus(); } }
+    else if (document.activeElement === document.body) {
+      const target = !$('pause').classList.contains('hidden') ? document.querySelector('#pause button') : human ? $('btnRoll') : null;
+      if (target && !target.disabled) { target.focus({ preventScroll: true }); }
+    }
+  }
+
+  function renderStechen(a) {
+    const box = $('stechen');
+    const s = st.stechen;
+    box.classList.toggle('hidden', !s);
+    if (!s) { box.replaceChildren(); return; }
+    const purpose = s.mode === 'loser' ? 'Wer frisst das Holz?' : 'Wer darf abwerfen?';
+    const list = el('ul', { class: 'results' }, ...s.order.map((seat, i) => el('li', { text: (i === s.idx ? '▶ ' : '') + st.players[seat].name + ': ' + (s.rolls[seat] ? s.rolls[seat] : '…') + (i === 0 && s.direction ? ' (sagt „' + s.direction + ' gewinnt“)' : '') })));
+    const children = [el('h3', { text: 'Stechen – rückwärts stülpen' + (s.iteration > 1 ? ' (' + s.iteration + '. Durchgang)' : '') }), el('p', { text: purpose }), list];
+    const human = !isCpu(a.seat);
+    const name = st.players[a.seat].name;
+    if (a.kind === 'announce') {
+      children.push(el('p', { text: name + ' stülpt den Becher mit einem Würfel und sagt an:' }));
+      if (human) {
+        children.push(el('div', { class: 'row' },
+          el('button', { class: 'primary', 'data-fid': 'hoch', onclick: () => act(() => E.stechenAnnounce(st, 'hoch', rng)), text: '„Hoch gewinnt“' }),
+          el('button', { class: 'primary', 'data-fid': 'tief', onclick: () => act(() => E.stechenAnnounce(st, 'tief', rng)), text: '„Tief gewinnt“' })));
+      }
+    } else {
+      children.push(el('p', { text: name + ' ist mit Stülpen dran.' }));
+      if (human) { children.push(el('button', { class: 'primary', 'data-fid': 'stuelpen', onclick: () => act(() => E.stechenRoll(st, rng)), text: 'Stülpen' })); }
+    }
+    box.replaceChildren(...children);
+  }
+
+  function renderPause() {
+    const box = $('pause');
+    const p = st.pause;
+    box.classList.toggle('hidden', !p);
+    if (!p) { box.replaceChildren(); return; }
+    const children = [el('h3', { text: p.title }), ...p.lines.map(l => el('p', { text: l }))];
+    if (p.kind === 'match') {
+      children.push(el('div', { class: 'row' },
+        el('button', { class: 'primary', 'data-fid': 'again', onclick: () => { st = E.newMatch({ players: st.players.map(x => ({ name: x.name, type: x.type })) }); hintText = ''; update(); }, text: 'Revanche' }),
+        el('button', { 'data-fid': 'menu2', onclick: () => $('btnMenu').click(), text: 'Zum Menü' })));
+    } else {
+      children.push(el('button', { class: 'primary', 'data-fid': 'next', onclick: () => act(() => E.next(st)), text: humansInGame() ? 'Weiter (N)' : 'Weiter (läuft automatisch)' }));
+    }
+    box.replaceChildren(...children);
+  }
+
+  $('btnRoll').onclick = () => act(doRoll);
+  $('btnStop').onclick = () => act(() => E.stop(st));
+  $('btnHint').onclick = () => {
+    const c = E.aiTurn(st);
+    hintText = 'Tipp: ' + (c.type === 'stop' ? 'Stehen lassen.' : c.keep.length ? 'Liegen lassen: ' + c.keep.map(i => st.round.turn.dice[i]).join(', ') + ' – und weiterwürfeln.' : 'Alle Würfel nochmal werfen.') + ' ' + describeDiag(c).split('. ').slice(1).join('. ');
+    render();
+  };
+
+  document.addEventListener('keydown', e => {
+    if (!st || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) { return; }
+    const a = E.actor(st);
+    const human = a.seat >= 0 && !isCpu(a.seat);
+    const k = e.key.toLowerCase();
+    if (a.kind === 'turn' && human) {
+      if (k === 'w' && E.canRoll(st)) { act(doRoll); e.preventDefault(); }
+      else if (k === 'f' && E.canStop(st)) { act(() => E.stop(st)); e.preventDefault(); }
+      else if (['1', '2', '3'].includes(k) && E.canToggle(st, Number(k) - 1)) { act(() => E.toggleHold(st, Number(k) - 1)); e.preventDefault(); }
+    } else if (a.kind === 'pause' && k === 'n') { act(() => E.next(st)); e.preventDefault(); }
+  });
+
+  renderSetup();
+})();
+</script>
+</body>
+</html>

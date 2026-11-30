@@ -232,7 +232,7 @@ final class AdminPage {
     echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
     echo '<input type="hidden" name="action" value="kornsw_spahost_install_demo">';
     wp_nonce_field('kornsw_spahost_install_demo');
-    echo '<select name="demo"><option value="kornsw-pocket-blocks">Pocket Blocks</option><option value="kornsw-code-breaker">Code Breaker</option><option value="kornsw-jule">Jule (preview)</option></select> ';
+    echo '<select name="demo"><option value="kornsw-pocket-blocks">Pocket Blocks</option><option value="kornsw-code-breaker">Code Breaker</option><option value="kornsw-jule">Jule</option></select> ';
     submit_button(__('Install demo game', 'kornsw-spahost'), 'secondary', 'submit', false);
     echo '</form>';
 
