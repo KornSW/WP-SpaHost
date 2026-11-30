@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       KornSW SpaHost
- * Version: 0.2.9
+ * Version: 0.2.10
  * Update URI: https://raw.githubusercontent.com/KornSW/WP-SpaHost/master/doc/kornsw-spahost.update.json
  * Plugin URI: https://github.com/KornSW/WP-SpaHost
  * Description:       Generic host for single-page applications: discovers apps from wp-content/applications, serves them theme-free on stable routes with access control, PWA metadata and the UJMW host contract.

@@ -4,6 +4,12 @@
 
 *(none)*
 
+## v 0.2.10
+released **2026-11-30**, including:
+ - Merge branch 'master' of https://github.com/KornSW/WP-SpaHost
+ - update-function for oob spas
+
+
 ## v 0.2.9
 released **2026-11-30**, including:
  - feat: complete Jule demo game with TTC Ginsheim rules, computer players and local save
