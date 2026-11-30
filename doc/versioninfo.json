@@ -1,13 +1,13 @@
 {
-  "currentVersionWithSuffix": "0.2.12",
+  "currentVersionWithSuffix": "0.2.13",
   "releaseType": "",
-  "currentVersion": "0.2.12",
+  "currentVersion": "0.2.13",
   "currentMajor": 0,
   "currentMinor": 2,
-  "currentFix": 12,
-  "previousVersion": "0.2.11",
+  "currentFix": 13,
+  "previousVersion": "0.2.12",
   "changeGrade": "fix",
-  "versionTimeInfo": "10:47:06",
+  "versionTimeInfo": "11:12:45",
   "versionDateInfo": "2026-11-30",
-  "versionNotes": "- Merge branch 'master' of https://github.com/KornSW/WP-SpaHost\n- jule2\n"
+  "versionNotes": "- Merge branch 'master' of https://github.com/KornSW/WP-SpaHost\n- jule3\n"
 }
