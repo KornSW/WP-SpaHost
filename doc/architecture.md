@@ -31,6 +31,7 @@ App JS ──appHost.invoke(op, req)──► POST /wp-json/kornsw-spahost/v1/ho
 | `Apps\AppManifest` | Parser/validator of `app.json` (see [app-manifest](app-manifest.md)). WordPress-free. |
 | `Apps\AppRepository`, `HostedApp` | Discovery (once per request) and merge of app.json with admin overrides. |
 | `Apps\AppInstaller`, `PackageLayout` | ZIP upload: validation (no PHP, no hidden files, no zip slip), extraction into a hidden staging folder, atomic swap. |
+| `Apps\BundledDemos` | Bundled demo games (`assets/demos/<id>/`): file list, version and comparison with the installed copy (not installed / update / repair / current / newer). WordPress-free. |
 | `Http\AppRouter` | URL matching without rewrite rules (nothing to flush), redirect to the trailing slash, login redirect with return URL, 403 page. |
 | `Http\AppResponder` | File delivery, SPA fallback, generated web app manifest, theme-free error pages. |
 | `Http\RequestPath`, `MimeTypes`, `HtmlInjector`, `PwaManifestBuilder` | WordPress-free helpers (path safety, content types, head injection, manifest). |

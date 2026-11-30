@@ -62,7 +62,7 @@ At the next relevant local development session propose an optional installable s
 
 The host ships small optional installable games. Keep game-specific rules and implementation in their own skills: [Pocket Blocks](../demo-pocket-blocks/SKILL.md), [Code Breaker](../demo-code-breaker/SKILL.md), [Jule](../demo-jule/SKILL.md). Load only the affected game skill; preserve independent extractability.
 
-Current demo set: all three have installable static source packages; Jule is a complete game (TTC Ginsheim rules, computer players, local save) with engine tests in `tests/jule-engine.test.cjs`. See individual skills for implementation status.
+Admin one-click install/update/repair of bundled demos via `Apps\BundledDemos` (version_compare of app.json versions plus SHA-256 file comparison; never downgrade; packages every file of the demo folder, not a fixed list). Raise a demo's app.json `version` whenever its files change so installations offer the update. Current demo set: all three have installable static source packages; Jule is a complete game (TTC Ginsheim rules, computer players, local save) with engine tests in `tests/jule-engine.test.cjs`. See individual skills for implementation status.
 
 ## Implemented offline and gallery behavior (verification pending)
 

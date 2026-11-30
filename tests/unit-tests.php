@@ -208,4 +208,45 @@ TestRun::equals(null, PackageLayout::analyze(['app.json', '.htaccess'], $errors)
      TestRun::check(in_array('/blog/apps/' . $demoId . '/' . $path, array_column($built['icons'], 'src'), true), 'app scoped icon URL: ' . $path);
    }
  }
+ // Bundled demo packages contain every file the entry HTML references (multi-file demos such as Jule).
+ foreach (['kornsw-pocket-blocks','kornsw-code-breaker','kornsw-jule'] as $demoId) {
+   $directory = KORNSW_SPAHOST_DIR . 'assets/demos/' . $demoId;
+   $files = \KornSW\SpaHost\Apps\BundledDemos::files($directory);
+   TestRun::check(in_array('app.json', $files, true) && in_array('index.html', $files, true), 'demo package complete: ' . $demoId);
+   preg_match_all('#(?:src|href)="\./([^"]+)"#', (string)file_get_contents($directory . '/index.html'), $refs);
+   foreach ($refs[1] as $ref) {
+     TestRun::check(in_array($ref, $files, true), 'demo package contains referenced file: ' . $demoId . '/' . $ref);
+   }
+   TestRun::check(PackageLayout::analyze($files, $errors) !== null, 'demo package layout valid: ' . $demoId);
+ }
+ TestRun::check(in_array('jule-engine.js', \KornSW\SpaHost\Apps\BundledDemos::files(KORNSW_SPAHOST_DIR . 'assets/demos/kornsw-jule'), true), 'Jule engine is packaged');
+ // Bundled demo update detection: install, update (newer bundled), repair (same version, files differ), never downgrade.
+ $BD = \KornSW\SpaHost\Apps\BundledDemos::class;
+ $demoSource = $BD::sourceDirectory('kornsw-jule');
+ $installed = sys_get_temp_dir() . '/kornsw-demo-test-' . bin2hex(random_bytes(4));
+ TestRun::equals($BD::STATUS_NOT_INSTALLED, $BD::compare($demoSource, $installed)['status'], 'demo not installed');
+ mkdir($installed);
+ foreach ($BD::files($demoSource) as $relative) {
+   copy($demoSource . '/' . $relative, $installed . '/' . $relative);
+ }
+ TestRun::equals($BD::STATUS_CURRENT, $BD::compare($demoSource, $installed)['status'], 'demo up to date');
+ unlink($installed . '/jule-engine.js');
+ $state = $BD::compare($demoSource, $installed);
+ TestRun::equals($BD::STATUS_REPAIR, $state['status'], 'same version, missing file -> repair');
+ TestRun::equals(['jule-engine.js'], $state['changedFiles'], 'missing file reported');
+ $manifest = json_decode((string)file_get_contents($installed . '/app.json'), true);
+ $manifest['version'] = '0.1.0';
+ file_put_contents($installed . '/app.json', json_encode($manifest));
+ TestRun::equals($BD::STATUS_UPDATE, $BD::compare($demoSource, $installed)['status'], 'older installed version -> update');
+ TestRun::check($BD::canReplace($BD::STATUS_UPDATE) && $BD::canReplace($BD::STATUS_REPAIR) && !$BD::canReplace($BD::STATUS_CURRENT) && !$BD::canReplace($BD::STATUS_NEWER), 'replace only for update/repair');
+ $manifest['version'] = '99.0.0';
+ file_put_contents($installed . '/app.json', json_encode($manifest));
+ TestRun::equals($BD::STATUS_NEWER, $BD::compare($demoSource, $installed)['status'], 'newer installed copy is never downgraded');
+ foreach ($BD::files($installed) as $relative) {
+   unlink($installed . '/' . $relative);
+ }
+ rmdir($installed);
+ foreach (array_keys($BD::DEMOS) as $demoId) {
+   TestRun::check($BD::version($BD::sourceDirectory($demoId)) !== null, 'bundled demo has a version: ' . $demoId);
+ }
  TestRun::equals('/blog/apps/demo/my%20icons/a.png', \KornSW\SpaHost\Http\PwaIcons::pathUrl('/blog/apps/demo/', 'my icons/a.png'), 'encoded scoped icon path');

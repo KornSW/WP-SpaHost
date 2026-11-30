@@ -144,6 +144,15 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
 (function () {
   'use strict';
   const E = window.JuleEngine;
+  if (!E) {
+    // Incomplete installation (e.g. jule-engine.js missing): say so instead of a dead start button.
+    const box = document.getElementById('setup');
+    box.replaceChildren();
+    const h = document.createElement('h2'); h.textContent = 'Spiel kann nicht starten';
+    const p = document.createElement('p'); p.textContent = 'Die Spieldatei jule-engine.js fehlt oder konnte nicht geladen werden. Bitte die App vollständig neu installieren.';
+    box.append(h, p);
+    return;
+  }
   const KEY_STATE = 'kornsw-jule.v1.state';
   const KEY_SETUP = 'kornsw-jule.v1.setup';
   const $ = id => document.getElementById(id);

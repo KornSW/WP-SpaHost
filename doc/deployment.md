@@ -18,6 +18,8 @@ Build the app (relative asset paths) and add an [app.json](app-manifest.md). The
 
 Open `<home>/apps/<app-id>/`. Access, roles, catalog visibility and on/off can be changed per app on the "Applications" tab without touching app.json.
 
+**Bundled demo games** (Pocket Blocks, Code Breaker, Jule): "Applications" tab > "Bundled demo games" shows the bundled and installed version of each demo with a one-click button: *Install*, *Update to vX* (bundled version is newer, e.g. after a plugin update) or *Repair* (same version, but files are missing or changed). Updates replace the demo files atomically via the regular installer; admin overrides and the players' local save data are kept. A newer installed copy is never downgraded.
+
 Show apps on the website with the shortcodes `[kornsw_spahost_catalog]` or `[kornsw_spahost_launch app="<app-id>" label="Start"]`.
 
 ## 3. Caching and CDN

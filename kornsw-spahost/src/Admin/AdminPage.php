@@ -8,6 +8,7 @@ use KornSW\SpaHost\Apps\AppDirectory;
 use KornSW\SpaHost\Apps\AppInstaller;
 use KornSW\SpaHost\Apps\AppManifest;
 use KornSW\SpaHost\Apps\AppRepository;
+use KornSW\SpaHost\Apps\BundledDemos;
 use KornSW\SpaHost\HostContract\EndpointMappings;
 use KornSW\SpaHost\Http\AppUrls;
 use KornSW\SpaHost\Settings;
@@ -152,6 +153,9 @@ final class AdminPage {
         if ($app->manifest !== null && $app->manifest->version !== null) {
           echo ' &middot; v' . esc_html($app->manifest->version);
         }
+        if (BundledDemos::isDemo($app->id) && BundledDemos::canReplace(BundledDemos::compare(BundledDemos::sourceDirectory($app->id), $app->directory)['status'])) {
+          echo ' &middot; <a href="#kornsw-spahost-demos">' . esc_html__('Update available', 'kornsw-spahost') . '</a>';
+        }
         if ($app->isServable()) {
           $appUrl = $this->urls->getAppUrl($app->id);
           echo '<br><a href="' . esc_url($appUrl) . '" target="_blank" rel="noopener">' . esc_html($appUrl) . '</a>';
@@ -227,14 +231,7 @@ final class AdminPage {
     submit_button(__('Upload and install', 'kornsw-spahost'));
     echo '</form>';
 
-    echo '<h2>' . esc_html__('Bundled demo games', 'kornsw-spahost') . '</h2>';
-    echo '<p>' . esc_html__('Install a free, self-contained demo. Existing applications are never overwritten. Demo games are hidden from the catalog initially.', 'kornsw-spahost') . '</p>';
-    echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-    echo '<input type="hidden" name="action" value="kornsw_spahost_install_demo">';
-    wp_nonce_field('kornsw_spahost_install_demo');
-    echo '<select name="demo"><option value="kornsw-pocket-blocks">Pocket Blocks</option><option value="kornsw-code-breaker">Code Breaker</option><option value="kornsw-jule">Jule</option></select> ';
-    submit_button(__('Install demo game', 'kornsw-spahost'), 'secondary', 'submit', false);
-    echo '</form>';
+    $this->renderBundledDemos();
 
     echo '<h2>' . esc_html__('Shortcodes', 'kornsw-spahost') . '</h2>';
     echo '<p><code>[kornsw_spahost_gallery]</code> / <code>[kornsw_spahost_catalog]</code> ' . esc_html__('lists the applications visible to the current visitor.', 'kornsw-spahost') . '<br>'
@@ -358,18 +355,78 @@ final class AdminPage {
   }
 
   /**
-   * Installs an allowlisted bundled demo through the regular ZIP installer.
+   * Table of bundled demo games with one-click install, update (newer bundled version) or repair (same version, files differ).
+   */
+  private function renderBundledDemos(): void {
+    echo '<h2 id="kornsw-spahost-demos">' . esc_html__('Bundled demo games', 'kornsw-spahost') . '</h2>';
+    echo '<p>' . esc_html__('Free, self-contained demos shipped with this plugin. Install adds a demo (hidden from the catalog initially). Update replaces the files of an installed demo with the newer bundled version in one step; app settings, access overrides and the players\' local save data are kept.', 'kornsw-spahost') . '</p>';
+    echo '<table class="widefat striped" style="max-width:60em"><thead><tr>'
+      . '<th>' . esc_html__('Demo', 'kornsw-spahost') . '</th>'
+      . '<th>' . esc_html__('Bundled', 'kornsw-spahost') . '</th>'
+      . '<th>' . esc_html__('Installed', 'kornsw-spahost') . '</th>'
+      . '<th>' . esc_html__('Status', 'kornsw-spahost') . '</th>'
+      . '<th></th></tr></thead><tbody>';
+    foreach (BundledDemos::DEMOS as $id => $label) {
+      $state = BundledDemos::compare(BundledDemos::sourceDirectory($id), $this->directory->getPath() . '/' . $id);
+      $button = null;
+      switch ($state['status']) {
+        case BundledDemos::STATUS_NOT_INSTALLED:
+          $status = __('Not installed', 'kornsw-spahost');
+          $button = __('Install', 'kornsw-spahost');
+          break;
+        case BundledDemos::STATUS_UPDATE:
+          $status = __('Update available', 'kornsw-spahost');
+          $button = sprintf(__('Update to v%s', 'kornsw-spahost'), (string)$state['bundledVersion']);
+          break;
+        case BundledDemos::STATUS_REPAIR:
+          $status = sprintf(__('Same version, but %d file(s) missing or changed', 'kornsw-spahost'), count($state['changedFiles']));
+          $button = __('Repair (reinstall bundled files)', 'kornsw-spahost');
+          break;
+        case BundledDemos::STATUS_NEWER:
+          $status = __('Installed copy is newer - left unchanged', 'kornsw-spahost');
+          break;
+        default:
+          $status = __('Up to date', 'kornsw-spahost');
+      }
+      echo '<tr><td><strong>' . esc_html($label) . '</strong><br><code>' . esc_html($id) . '</code></td>'
+        . '<td>' . esc_html($state['bundledVersion'] !== null ? 'v' . $state['bundledVersion'] : '-') . '</td>'
+        . '<td>' . esc_html($state['installedVersion'] !== null ? 'v' . $state['installedVersion'] : '-') . '</td>'
+        . '<td>' . esc_html($status) . '</td><td>';
+      if ($button !== null) {
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" style="margin:0">';
+        echo '<input type="hidden" name="action" value="kornsw_spahost_install_demo">';
+        echo '<input type="hidden" name="demo" value="' . esc_attr($id) . '">';
+        wp_nonce_field('kornsw_spahost_install_demo');
+        submit_button($button, $state['status'] === BundledDemos::STATUS_NOT_INSTALLED ? 'secondary' : 'primary', 'submit', false);
+        echo '</form>';
+      }
+      echo '</td></tr>';
+    }
+    echo '</tbody></table>';
+  }
+
+  /**
+   * Installs, updates or repairs an allowlisted bundled demo through the regular ZIP installer.
+   * Replacing an installed copy is only allowed when the bundled version is newer or the bundled files differ.
    */
   public function handleInstallDemo(): void {
     $this->guard('kornsw_spahost_install_demo');
     $demo = sanitize_key(wp_unslash((string)($_POST['demo'] ?? '')));
-    if (!in_array($demo, ['kornsw-pocket-blocks', 'kornsw-code-breaker', 'kornsw-jule'], true)) {
+    if (!BundledDemos::isDemo($demo)) {
       $this->redirectWithNotice('apps', 'error', __('Unknown demo game.', 'kornsw-spahost'));
     }
     if (!class_exists(\ZipArchive::class)) {
       $this->redirectWithNotice('apps', 'error', __('The PHP zip extension is required.', 'kornsw-spahost'));
     }
-    $source = dirname(KORNSW_SPAHOST_FILE) . '/assets/demos/' . $demo;
+    $source = BundledDemos::sourceDirectory($demo);
+    $state = BundledDemos::compare($source, $this->directory->getPath() . '/' . $demo);
+    if ($state['status'] === BundledDemos::STATUS_CURRENT) {
+      $this->redirectWithNotice('apps', 'success', __('The demo is already up to date.', 'kornsw-spahost'));
+    }
+    if ($state['status'] === BundledDemos::STATUS_NEWER) {
+      $this->redirectWithNotice('apps', 'error', __('The installed copy is newer than the bundled demo and was not changed.', 'kornsw-spahost'));
+    }
+    $replace = BundledDemos::canReplace($state['status']);
     $temporary = wp_tempnam($demo . '.zip');
     if (!$temporary) {
       $this->redirectWithNotice('apps', 'error', __('Cannot create temporary package.', 'kornsw-spahost'));
@@ -378,15 +435,17 @@ final class AdminPage {
     try {
       $zip = new \ZipArchive();
       if ($zip->open($temporary, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true) {
-        $complete = true;
-        foreach (['app.json', 'index.html', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'] as $name) {
-          if (!is_file($source . '/' . $name) || !$zip->addFile($source . '/' . $name, $name)) {
+        // Package every file of the demo folder (not a fixed list), so multi-file demos stay complete.
+        $files = BundledDemos::files($source);
+        $complete = in_array('app.json', $files, true);
+        foreach ($files as $name) {
+          if (!$zip->addFile($source . '/' . $name, $name)) {
             $complete = false;
           }
         }
         $closed = $zip->close();
         if ($complete && $closed) {
-          $result = $this->installer->installFromZip($temporary, $demo . '.zip', false);
+          $result = $this->installer->installFromZip($temporary, $demo . '.zip', $replace);
         }
       }
     } finally {
@@ -398,7 +457,14 @@ final class AdminPage {
     if (count($result['errors']) > 0) {
       $this->redirectWithNotice('apps', 'error', implode(' ', $result['errors']));
     }
-    $this->redirectWithNotice('apps', 'success', sprintf(__('Demo installed: %s', 'kornsw-spahost'), $this->urls->getAppUrl((string)$result['appId'])));
+    $appUrl = $this->urls->getAppUrl((string)$result['appId']);
+    if ($state['status'] === BundledDemos::STATUS_UPDATE) {
+      $this->redirectWithNotice('apps', 'success', sprintf(__('Demo updated to v%1$s: %2$s', 'kornsw-spahost'), (string)$state['bundledVersion'], $appUrl));
+    }
+    if ($state['status'] === BundledDemos::STATUS_REPAIR) {
+      $this->redirectWithNotice('apps', 'success', sprintf(__('Demo repaired: %s', 'kornsw-spahost'), $appUrl));
+    }
+    $this->redirectWithNotice('apps', 'success', sprintf(__('Demo installed: %s', 'kornsw-spahost'), $appUrl));
   }
 
   /**
