@@ -39,6 +39,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .seat.out{opacity:.55}
 .seat.lost{border-color:#e0705c}
 .seat .name{font-weight:700;overflow-wrap:anywhere}
+.stock .num{display:none}
 .seat .res{min-height:1.4em;font-size:.9rem;color:#f5d69a}
 .sticks{display:flex;flex-wrap:wrap;gap:3px;min-height:26px;align-items:center}
 .sticks span{width:5px;height:24px;background:#e7c18a;border-radius:3px}
@@ -81,6 +82,45 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .die.rolling{animation:shake .35s}
 @keyframes shake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
 @media (prefers-reduced-motion:reduce){.die.rolling{animation:none}.die{transition:none}}
+.board .table{margin-top:12px}
+/* Phone format: player cards + table fill exactly one screen and snap to the top edge while scrolling. */
+@media (max-width:700px){
+  html{scroll-snap-type:y proximity}
+  body{padding:0 8px 8px}
+  .board{scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;min-height:100vh;min-height:100dvh;padding:6px 0}
+  .board .table{flex:1 1 auto;margin:0;padding:8px 8px 10px;border-width:5px;border-radius:22px;display:flex;flex-direction:column;justify-content:space-evenly}
+  .seats{gap:5px}
+  .seats.n2,.seats.n4{grid-template-columns:repeat(2,1fr)}
+  .seats.n3,.seats.n5{grid-template-columns:repeat(3,1fr)}
+  .seat .type,.seat .cnt{display:none}
+  .stock .num{display:inline;font-size:.8rem;font-weight:700;color:#e7c18a;min-width:1.2em}
+  .seat .stock{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:14px}
+  .seat{padding:5px 8px;border-radius:10px;line-height:1.2}
+  .seat .muted{font-size:.75rem}
+  .seat .name{font-size:.95rem}
+  .seat .sticks{min-height:0;gap:2px}
+  .seat .sticks span{width:4px;height:13px}
+  .seat .caps{min-height:12px}
+  .seat .caps span{width:12px;height:12px;border-width:1px}
+  .seat .res{min-height:1.1em;font-size:.8rem}
+  .seat .pos{font-size:1.8rem;right:7px;bottom:3px}
+  .corner{top:6px}
+  .corner.lo{left:12px}.corner.hi{right:12px}
+  .center{padding-top:72px}
+  .center .sticks{min-height:36px;gap:4px}
+  .center .sticks span{width:7px;height:30px}
+  .center .caps{min-height:20px;margin-bottom:2px}
+  .center .caps span{width:20px;height:20px}
+  .throw{font-size:1.05rem;min-height:1.3em;margin:2px 0}
+  .dice{gap:10px;margin:6px 0 2px}
+  .die{width:58px;height:58px;padding:8px;border-radius:12px}
+  .pip{width:10px;height:10px}
+  .controls{margin-top:18px;gap:6px}
+  .own{padding:4px 8px;min-height:40px}
+  .controls button{padding:8px 10px}
+  .box{margin-top:6px;padding:8px}
+  .results{display:none}
+}
 .controls{margin-top:26px;justify-content:center}
 .throw{font-size:1.25rem;font-weight:700;min-height:1.6em}
 .saying{color:#f5d69a;font-style:italic;min-height:1.4em}
@@ -126,8 +166,9 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
 
   <section id="game" class="hidden" aria-label="Spiel">
     <div class="status" id="status"></div>
+    <div class="board" id="board">
     <div class="seats" id="seats"></div>
-    <div class="panel table" style="margin-top:12px">
+    <div class="panel table">
       <div class="corner lo" id="cornerLo" aria-label="Tiefster Wurf"></div>
       <div class="corner hi" id="cornerHi" aria-label="Höchster Wurf"></div>
       <div class="center" id="centerPile"></div>
@@ -145,6 +186,7 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
       <div id="stechen" class="box hidden" aria-live="polite"></div>
       <div id="pause" class="box hidden" aria-live="polite"></div>
       <ul class="results" id="results" aria-label="Würfe dieser Runde"></ul>
+    </div>
     </div>
     <section class="panel">
       <details id="logBox">
@@ -210,10 +252,19 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
   let showcase = null;   // { view } – snapshot of a finished turn, shown for SHOWCASE_MS before the game moves on
   let showTimer = null;
   const SHOWCASE_MS = 3000;
+  /** Sample names for the computer opponents (random pick, no duplicates). */
+  function pickNames(n) {
+    const pool = ['Thomas', 'Uwe', 'Patrick', 'Klaus', 'Tobi', 'Thorsten'];
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    return pool.slice(0, n);
+  }
   const defaults = { count: 4, speed: '800', diag: false, collapseRound: false, logOpen: false, players: [
-    { name: 'Du', type: 'human' }, { name: 'Anni', type: 'cpu' }, { name: 'Bernd', type: 'cpu' }, { name: 'Carla', type: 'cpu' }, { name: 'Dieter', type: 'cpu' }] };
+    { name: 'Du', type: 'human' }, ...pickNames(4).map(name => ({ name, type: 'cpu' }))] };
   const setup = Object.assign({}, defaults, store.get(KEY_SETUP) || {});
   if (!Array.isArray(setup.players) || setup.players.length !== 5) { setup.players = defaults.players; }
+  // Replace the former sample names with the current ones (only untouched sample names).
+  const OLD_SAMPLES = ['Anni', 'Bernd', 'Carla', 'Dieter'];
+  setup.players.forEach((p, i) => { if (i > 0 && OLD_SAMPLES.includes(p.name)) { p.name = defaults.players[i].name; } });
 
   function el(tag, attrs, ...children) {
     const e = document.createElement(tag);
@@ -473,6 +524,7 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
     // seats
     const resultBySeat = {};
     if (r) { r.results.forEach(x => { resultBySeat[x.seat] = x; }); }
+    $('seats').className = 'seats n' + st.players.length;
     $('seats').replaceChildren(...st.players.map((p, i) => {
       const pos = r ? r.order.indexOf(i) + 1 : 0;
       const inMatch = m.participants.includes(i) || m.stage === 'ende';
@@ -486,9 +538,9 @@ kbd{border:1px solid #6d9586;border-radius:4px;padding:0 4px;font-size:.8rem}
       const cls = 'seat' + (i === seat ? ' active' : '') + (out && m.stage !== 'ende' ? ' out' : '') + (m.loser === i ? ' lost' : '') + (tone(i) ? ' ' + tone(i) : '') + (res ? ' done' : '');
       return el('div', { class: cls },
         pos > 0 && m.stage !== 'ende' ? el('span', { class: 'pos', text: String(pos), title: pos + '. in dieser Runde', 'aria-label': pos + '. in dieser Runde' }) : null,
-        el('div', { class: 'row spread' }, el('span', { class: 'name', text: p.name }), el('span', { class: 'muted', text: p.type === 'cpu' ? 'Computer' : 'Mensch' })),
-        el('div', { class: 'muted', text: holz(p.sticks) + ' · ' + p.caps + (p.caps === 1 ? ' Deckel' : ' Deckel') }),
-        sticks(p.sticks), capsView(p.caps),
+        el('div', { class: 'row spread' }, el('span', { class: 'name', text: p.name }), el('span', { class: 'muted type', text: p.type === 'cpu' ? 'Computer' : 'Mensch' })),
+        el('div', { class: 'muted cnt', text: holz(p.sticks) + ' · ' + p.caps + ' Deckel' }),
+        el('div', { class: 'stock', title: holz(p.sticks) + ' · ' + p.caps + ' Deckel' }, el('span', { class: 'num', text: String(p.sticks) }), sticks(p.sticks), capsView(p.caps)),
         el('div', { class: 'res', text: res ? E.classify(res.dice).label : (i === seat ? (a.kind === 'turn' ? 'ist dran' : 'stülpt') : note) }));
     }));
 
