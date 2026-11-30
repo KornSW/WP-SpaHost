@@ -4,6 +4,12 @@
 
 *(none)*
 
+## v 0.2.16
+released **2026-11-30**, including:
+ - Merge branch 'master' of https://github.com/KornSW/WP-SpaHost
+ - jule
+
+
 ## v 0.2.15
 released **2026-11-30**, including:
  - Merge branch 'master' of https://github.com/KornSW/WP-SpaHost
