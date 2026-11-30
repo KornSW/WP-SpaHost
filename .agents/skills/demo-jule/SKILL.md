@@ -23,7 +23,7 @@ The implemented interpretation is the house variant of the **TTC Ginsheim**. Reg
 - **Verteilen**: all 13 Holz start in the middle. Lowest throw "frisst" (receives) as much Holz from the middle as the round's highest throw is worth, capped by what is left. **Ausverkauft**: highest throw is worth at least what remains in the middle.
 - **1 Holz – 1 Schmeiß**: if only the last stick (**Schobbeholz**) lies in the middle, every player has exactly one throw (all three dice, result counts directly). Applies to the middle only.
 - **Abwerfen**: middle empty → only players with Holz play; highest throw discards own Holz up to its value. Players without Holz are out; the last player with Holz loses the game. One player receiving all 13 = **Durchmarsch** (game lost immediately).
-- **Starter**: always the next eligible player *after* the one who ate Holz, discarded, or received a cap (gives the loser the advantage of throwing last). The very first game starts at seat 1.
+- **Seating circle never changes**; only the entry point moves (owner-confirmed). Verteilen: the next eligible player *after* the one who ate Holz starts (loser throws last). Abwerfen: the player who discarded starts the next round **himself**; if he is out now, the next eligible player after him. A new game starts after the player who received the cap.
 
 ### Ties: Stechen "rückwärts stülpen"
 

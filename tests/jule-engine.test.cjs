@@ -68,6 +68,30 @@ test('round: lowest eats value of highest throw; next starter follows recipient'
   assert.deepEqual(st.round.order, [0, 1, 2]);
 });
 
+test('discarding: the discarder starts the next round himself, the circle stays', () => {
+  const st = match(4);
+  st.game.center = 0; st.game.phase = 'discard';
+  st.players.forEach(p => { p.sticks = 3; }); st.players[3].sticks = 4;
+  E._internal.startRound(st, 0);
+  E.roll(st, seq([4, 3, 1])); E.stop(st);           // P0 431 lowest
+  E.roll(st, seq([6, 5, 3])); E.stop(st);           // P1 653
+  E.roll(st, seq([1, 1, 2])); E.stop(st);           // P2 mit 2 – discards 2, keeps 1
+  E.roll(st, seq([6, 6, 4])); E.stop(st);           // P3 664
+  assert.equal(st.players[2].sticks, 1);
+  assert.equal(st.pause.starter, 2, 'the discarder starts');
+  E.next(st);
+  assert.deepEqual(st.round.order, [2, 3, 0, 1], 'seating circle unchanged');
+
+  E.roll(st, seq([1, 2, 4])); E.stop(st);           // P2 Jule – discards his last Holz, out
+  E.roll(st, seq([4, 3, 1])); E.stop(st);
+  E.roll(st, seq([6, 5, 3])); E.stop(st);
+  E.roll(st, seq([6, 6, 4])); E.stop(st);
+  assert.equal(st.players[2].sticks, 0);
+  assert.equal(st.pause.starter, 3, 'discarder is out: the next one in the circle starts');
+  E.next(st);
+  assert.deepEqual(st.round.order, [3, 0, 1]);
+});
+
 test('Ausverkauft is capped by the center and Schobbeholz allows one throw', () => {
   const st = match(2);
   st.game.center = 3;

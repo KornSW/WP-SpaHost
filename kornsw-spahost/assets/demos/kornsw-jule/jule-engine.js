@@ -559,13 +559,18 @@
     finalizeRound(st, lines, winner);
   }
 
+  /**
+   * The seating circle never changes, only the entry point: after Verteilen the player after the one who ate
+   * Holz starts; after Abwerfen the one who discarded starts himself (or, if he is out now, the next one).
+   */
   function finalizeRound(st, lines, actor) {
     const g = st.game;
     if (g.phase === 'discard') {
       const holders = g.participants.filter(s => st.players[s].sticks > 0);
       if (holders.length === 1) { endGame(st, holders[0], lines); return; }
     }
-    const starter = nextEligible(st, actor);
+    const discarder = st.round.phase === 'discard';
+    const starter = discarder && isEligible(st, actor) ? actor : nextEligible(st, actor);
     lines.push('Nächster Anfang: ' + nameOf(st, starter) + '.');
     st.pause = { kind: 'round', title: 'Runde ' + st.round.no + ' beendet', lines, starter };
   }
