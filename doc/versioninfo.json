@@ -1,13 +1,13 @@
 {
-  "currentVersionWithSuffix": "0.2.9",
+  "currentVersionWithSuffix": "0.2.10",
   "releaseType": "",
-  "currentVersion": "0.2.9",
+  "currentVersion": "0.2.10",
   "currentMajor": 0,
   "currentMinor": 2,
-  "currentFix": 9,
-  "previousVersion": "0.2.8",
+  "currentFix": 10,
+  "previousVersion": "0.2.9",
   "changeGrade": "fix",
-  "versionTimeInfo": "08:22:19",
+  "versionTimeInfo": "08:35:49",
   "versionDateInfo": "2026-11-30",
-  "versionNotes": "- feat: complete Jule demo game with TTC Ginsheim rules, computer players and local save\n"
+  "versionNotes": "- Merge branch 'master' of https://github.com/KornSW/WP-SpaHost\n- update-function for oob spas\n"
 }
