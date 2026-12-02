@@ -4,6 +4,11 @@
 
 *(none)*
 
+## v 0.2.18
+released **2026-12-02**, including:
+ - fix: allow GTA2 replay, game configuration and sequence data resource formats
+
+
 ## v 0.2.17
 released **2026-12-02**, including:
  - feat: add protected external static resource packages and offline inventory integration
