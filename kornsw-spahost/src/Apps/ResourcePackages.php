@@ -16,7 +16,7 @@ final class ResourcePackages {
   public const MAX_TOTAL = 1073741824;
   public const MAX_CHUNK = 100000000;
   public const MAX_FILES = 3000;
-  private const EXTENSIONS = ['json','bin','data','txt','csv','gmp','sty','scr','gxt','sdt','raw','wav','mp3','ogg','mmp','bik','tgx','png','jpg','jpeg','gif','webp','bmp','dat','ini','cfg','pal','fnt','map','tga','dll','exe'];
+  private const EXTENSIONS = ['json','bin','data','txt','csv','gmp','sty','scr','gxt','sdt','raw','wav','mp3','ogg','mmp','bik','tgx','png','jpg','jpeg','gif','webp','bmp','dat','ini','cfg','pal','fnt','map','tga','rep','gci','seq','dll','exe'];
 
   /** Normalized package map; pure, no network or filesystem. */
   public static function parse(mixed $value, array &$errors): array {
