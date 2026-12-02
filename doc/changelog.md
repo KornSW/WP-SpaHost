@@ -4,6 +4,11 @@
 
 *(none)*
 
+## v 0.2.19
+released **2026-12-02**, including:
+ - feat: standardize resource diagnostics with admin links, error codes, reports and incident runbook
+
+
 ## v 0.2.18
 released **2026-12-02**, including:
  - fix: allow GTA2 replay, game configuration and sequence data resource formats

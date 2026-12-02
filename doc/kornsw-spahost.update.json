@@ -1,14 +1,14 @@
 {
   "name": "KornSW SpaHost",
-  "version": "0.2.18",
+  "version": "0.2.19",
   "author": "KornSW",
   "homepage": "https://github.com/KornSW/WP-SpaHost",
-  "download_url": "https://github.com/KornSW/WP-SpaHost/releases/download/v0.2.18/kornsw-spahost.zip",
+  "download_url": "https://github.com/KornSW/WP-SpaHost/releases/download/v0.2.19/kornsw-spahost.zip",
   "requires": "7.1",
   "requires_php": "8.4",
   "tested": "",
   "sections": {
     "description": "Generic host for single-page applications: discovers apps from wp-content/applications, serves them theme-free on stable routes with access control, PWA metadata and the UJMW host contract.",
-    "changelog": "<h4>Version 0.2.18</h4><ul><li>fix: allow GTA2 replay, game configuration and sequence data resource formats</li></ul>"
+    "changelog": "<h4>Version 0.2.19</h4><ul><li>feat: standardize resource diagnostics with admin links, error codes, reports and incident runbook</li></ul>"
   }
 }
