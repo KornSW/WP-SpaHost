@@ -1,13 +1,13 @@
 {
-  "currentVersionWithSuffix": "0.2.19",
+  "currentVersionWithSuffix": "0.2.20",
   "releaseType": "",
-  "currentVersion": "0.2.19",
+  "currentVersion": "0.2.20",
   "currentMajor": 0,
   "currentMinor": 2,
-  "currentFix": 19,
-  "previousVersion": "0.2.18",
+  "currentFix": 20,
+  "previousVersion": "0.2.19",
   "changeGrade": "fix",
-  "versionTimeInfo": "19:12:58",
+  "versionTimeInfo": "20:17:23",
   "versionDateInfo": "2026-12-02",
-  "versionNotes": "- feat: standardize resource diagnostics with admin links, error codes, reports and incident runbook\n"
+  "versionNotes": "- feat: optional administrator-authorized GitHub SPA application updates using existing resource credentials\n"
 }

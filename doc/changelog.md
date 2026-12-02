@@ -4,6 +4,11 @@
 
 *(none)*
 
+## v 0.2.20
+released **2026-12-02**, including:
+ - feat: optional administrator-authorized GitHub SPA application updates using existing resource credentials
+
+
 ## v 0.2.19
 released **2026-12-02**, including:
  - feat: standardize resource diagnostics with admin links, error codes, reports and incident runbook
