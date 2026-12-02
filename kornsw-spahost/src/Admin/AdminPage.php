@@ -43,6 +43,7 @@ final class AdminPage {
     add_action('admin_menu', [$this, 'registerMenu']);
     add_filter('plugin_action_links_' . plugin_basename(KORNSW_SPAHOST_FILE), [$this, 'addSettingsLink']);
     add_action('admin_post_kornsw_spahost_save_apps', [$this, 'handleSaveApps']);
+    add_action('admin_post_kornsw_spahost_resource_source', [$this, 'handleResourceSource']);
     add_action('admin_post_kornsw_spahost_upload', [$this, 'handleUpload']);
     add_action('admin_post_kornsw_spahost_install_demo', [$this, 'handleInstallDemo']);
     add_action('admin_post_kornsw_spahost_delete', [$this, 'handleDelete']);
@@ -231,6 +232,7 @@ final class AdminPage {
     submit_button(__('Upload and install', 'kornsw-spahost'));
     echo '</form>';
 
+    $this->renderResourceSources($apps);
     $this->renderBundledDemos();
 
     echo '<h2>' . esc_html__('Shortcodes', 'kornsw-spahost') . '</h2>';
@@ -470,6 +472,35 @@ final class AdminPage {
   /**
    * Installs an uploaded ZIP.
    */
+
+  private function renderResourceSources(array $apps): void {
+    foreach ($apps as $app) {
+      if (!$app->manifest || !$app->manifest->resourcePackages) continue;
+      $binding=\KornSW\SpaHost\Apps\ResourcePackages::binding($app->id);
+      echo '<h2>External resource source: '.esc_html($app->id).'</h2>';
+      echo '<p>Private GitHub repository, fine-grained token with Contents: Read only. Token is stored server-side in the WordPress database (not encrypted); never shipped to browsers. Approve only trusted packages.</p>';
+      echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';
+      echo '<input type="hidden" name="action" value="kornsw_spahost_resource_source"><input type="hidden" name="appId" value="'.esc_attr($app->id).'">';
+      wp_nonce_field('kornsw_spahost_resource_source');
+      echo '<p><label>Repository <input name="repository" type="text" class="regular-text" value="'.esc_attr($binding['repository']??'').'" placeholder="owner/repository"></label></p>';
+      echo '<p><label>Read token <input name="token" type="password" autocomplete="new-password" class="regular-text" placeholder="'.(isset($binding['token'])?'Configured; leave blank to keep':'Not configured').'"></label></p>';
+      echo '<p><label><input type="checkbox" name="clear" value="1"> Remove stored credentials</label></p>';
+      submit_button('Save resource source');
+      echo '</form>';
+    }
+  }
+
+  public function handleResourceSource(): void {
+    $this->guard('kornsw_spahost_resource_source');
+    $id=sanitize_key(wp_unslash((string)($_POST['appId']??'')));
+    $app=$this->repository->find($id);
+    if (!$app || !$app->manifest || !$app->manifest->resourcePackages) $this->redirectWithNotice('apps','error','No resource package declared.');
+    try {
+      \KornSW\SpaHost\Apps\ResourcePackages::saveBinding($id,trim(wp_unslash((string)($_POST['repository']??''))),trim(wp_unslash((string)($_POST['token']??''))),($_POST['clear']??'')==='1');
+    } catch (\Throwable $e) { $this->redirectWithNotice('apps','error',$e->getMessage()); }
+    $this->redirectWithNotice('apps','success','Resource source saved. Open the protected application to fetch resources.');
+  }
+
   public function handleUpload(): void {
     $this->guard('kornsw_spahost_upload');
     $file = $_FILES['package'] ?? null;

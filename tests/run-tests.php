@@ -10,4 +10,6 @@ require __DIR__ . '/unit-tests.php';
 
 require __DIR__ . '/offline-tests.php';
 
+require __DIR__ . '/resource-packages-tests.php';
+
 exit(TestRun::finish());

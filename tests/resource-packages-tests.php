@@ -1,0 +1,13 @@
+<?php
+use KornSW\SpaHost\Apps\AppManifest;
+use KornSW\SpaHost\Apps\ResourcePackages;
+$h=str_repeat('a',64);
+$p=['id'=>'game','ref'=>str_repeat('b',40),'mountPath'=>'gamedata/','chunks'=>[['asset'=>'resource-packs/game/part-000.zip','bytes'=>100,'sha256'=>$h,'files'=>[['path'=>'data/bil.gmp','bytes'=>12,'sha256'=>$h]]]]];
+$e=[];$m=AppManifest::parse(['id'=>'game','access'=>'restricted','resourcePackages'=>[$p]],'game',$e);
+TestRun::check($m!==null&&$e===[],'Accept pinned resource package');
+TestRun::equals($h,$m?->resourcePackages['game']['chunks'][0]['files']['data/bil.gmp']['sha256']??null,'Preserve resource hash');
+$e=[];AppManifest::parse(['id'=>'game','access'=>'public','resourcePackages'=>[$p]],'game',$e);TestRun::check(count($e)>0,'Reject public package');
+foreach(['../x.bin','data/x.php','data/x.html','data/x.js'] as $bad){
+  $x=$p;$x['chunks'][0]['files'][0]['path']=$bad;$e=[];ResourcePackages::parse([$x],$e);TestRun::check(count($e)>0,'Reject resource path '.$bad);
+}
+$x=$p;$x['chunks'][0]['files'][]=$x['chunks'][0]['files'][0];$e=[];ResourcePackages::parse([$x],$e);TestRun::check(count($e)>0,'Reject duplicate resource path');

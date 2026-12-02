@@ -116,6 +116,13 @@ final class OfflineDelivery {
 
   private function configuration(HostedApp $app): array {
     $files = self::inventory($app->directory);
+    $external = \KornSW\SpaHost\Apps\ResourcePackages::inventory($app);
+    if ($external && $app->access === 'public') throw new \RuntimeException('Resource packages require protected access.');
+    foreach ($external as $path => $hash) {
+      if (isset($files[$path])) throw new \RuntimeException('Resource collision.');
+      $files[$path] = $hash;
+    }
+    if (count($files) > self::MAX_FILES) throw new \RuntimeException('Offline resource inventory too large.');
     foreach (PwaIcons::extraIcons($app) as $icon) {
       $file = PwaIcons::bundledFile($app, $icon['src']);
       if ($file !== null && !isset($files[$icon['src']])) {

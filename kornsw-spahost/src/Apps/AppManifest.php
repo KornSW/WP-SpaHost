@@ -52,7 +52,8 @@ final class AppManifest {
     public readonly bool $spaFallback,
     public readonly bool $hostContract,
     public readonly ?string $icon,
-    public readonly array $pwa
+    public readonly array $pwa,
+    public readonly array $resourcePackages = []
   ) {
   }
 
@@ -112,10 +113,12 @@ final class AppManifest {
 
     $pwa = self::parsePwa($data['pwa'] ?? null, $name, $errors);
 
+    $resourcePackages = ResourcePackages::parse($data['resourcePackages'] ?? null, $errors);
+    if ($resourcePackages && $access === self::ACCESS_PUBLIC) $errors[] = 'External private packages require non-public access.';
     if (count($errors) > 0) {
       return null;
     }
-    return new AppManifest($folderName, $name, $description, $version, $entry, $access, $roles, $capability, $catalog, $spaFallback, $hostContract, $icon, $pwa);
+    return new AppManifest($folderName, $name, $description, $version, $entry, $access, $roles, $capability, $catalog, $spaFallback, $hostContract, $icon, $pwa, $resourcePackages);
   }
 
   /**

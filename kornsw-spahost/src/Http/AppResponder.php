@@ -56,6 +56,18 @@ final class AppResponder {
       $relativePath = $manifest->entry;
     }
 
+    if (\KornSW\SpaHost\Apps\ResourcePackages::isMounted($app, $relativePath)) {
+      $found = \KornSW\SpaHost\Apps\ResourcePackages::locate($app, $relativePath);
+      if ($found === null) { $this->sendErrorPage(404, 'Not found', 'Undeclared resource.', $app); return; }
+      try {
+        $file = \KornSW\SpaHost\Apps\ResourcePackages::resolve($app, $found);
+        $this->sendStaticFile($app, $file);
+      } catch (\Throwable $e) {
+        $this->sendErrorPage(503, 'Resources not ready', 'Resource preparation failed. Check the configured source in SPA Host administration and retry.', $app);
+      }
+      return;
+    }
+
     $fileName = $this->resolveFile($app, $relativePath) ?? PwaIcons::bundledFile($app, $relativePath);
     if ($fileName === null && $relativePath === self::GENERATED_MANIFEST_NAME && $manifest->pwa['enabled'] === true) {
       $this->sendGeneratedManifest($app);
