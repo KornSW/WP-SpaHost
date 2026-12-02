@@ -4,6 +4,11 @@
 
 *(none)*
 
+## v 0.2.21
+released **2026-12-02**, including:
+ - feat: compact responsive application list and unified per-app GitHub administration with staged diagnostics
+
+
 ## v 0.2.20
 released **2026-12-02**, including:
  - feat: optional administrator-authorized GitHub SPA application updates using existing resource credentials

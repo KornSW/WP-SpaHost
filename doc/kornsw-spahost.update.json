@@ -1,14 +1,14 @@
 {
   "name": "KornSW SpaHost",
-  "version": "0.2.20",
+  "version": "0.2.21",
   "author": "KornSW",
   "homepage": "https://github.com/KornSW/WP-SpaHost",
-  "download_url": "https://github.com/KornSW/WP-SpaHost/releases/download/v0.2.20/kornsw-spahost.zip",
+  "download_url": "https://github.com/KornSW/WP-SpaHost/releases/download/v0.2.21/kornsw-spahost.zip",
   "requires": "7.1",
   "requires_php": "8.4",
   "tested": "",
   "sections": {
     "description": "Generic host for single-page applications: discovers apps from wp-content/applications, serves them theme-free on stable routes with access control, PWA metadata and the UJMW host contract.",
-    "changelog": "<h4>Version 0.2.20</h4><ul><li>feat: optional administrator-authorized GitHub SPA application updates using existing resource credentials</li></ul>"
+    "changelog": "<h4>Version 0.2.21</h4><ul><li>feat: compact responsive application list and unified per-app GitHub administration with staged diagnostics</li></ul>"
   }
 }
