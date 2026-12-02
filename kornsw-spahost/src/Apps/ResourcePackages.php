@@ -98,7 +98,7 @@ final class ResourcePackages {
     if (!preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#D',$repository) || str_contains($repository,'..')) throw new \RuntimeException('Enter owner/repository.');
     $old=$all[$appId]??[];
     if ($token==='' && ($old['repository']??null)===$repository) $token=(string)($old['token']??'');
-    if (!preg_match('/^[A-Za-z0-9_]{20,300}$/D',$token)) throw new \RuntimeException('Enter a repository-scoped read-only GitHub token.');
+    if ($token!==''&&!preg_match('/^[A-Za-z0-9_]{20,300}$/D',$token)) throw new \RuntimeException('Enter a repository-scoped read-only GitHub token.');
     $all[$appId]=['repository'=>$repository,'token'=>$token];
     update_option(self::OPTION,$all,false);
   }
@@ -124,7 +124,7 @@ final class ResourcePackages {
     if ($app->access==='public') throw new \RuntimeException('Private resource packages require non-public access.');
     $directory=new AppDirectory();
     $binding=self::binding($app->id);
-    if (!isset($binding['repository'],$binding['token'])) throw new \RuntimeException('Resource source not configured by administrator.');
+    if (!isset($binding['repository'])||empty($binding['token'])) throw new \RuntimeException('Resource source not configured by administrator.');
     $protection=(new ProtectionCheck($directory))->getResult(false);
     if (!in_array($protection['status'],[ProtectionCheck::STATUS_PROTECTED,ProtectionCheck::STATUS_OUTSIDE_WEBROOT],true)) {
       throw new \RuntimeException('Application storage is not confirmed protected.');

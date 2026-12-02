@@ -25,6 +25,43 @@ final class GitHubAppUpdates {
     }
     update_option(self::OPTION,$all,false);
   }
+  public static function enabled(string $id): bool {
+    return in_array(self::config($id)['mode']??'off',['shared','separate'],true);
+  }
+  public static function unifiedSource(string $id): array {
+    $b=ResourcePackages::binding($id);
+    if(isset($b['repository']))return $b;
+    $c=self::config($id);
+    return ($c['mode']??'')==='separate'?$c:[];
+  }
+  public static function saveUnified(string $id,string $repo,string $token,bool $enabled,bool $clear): void {
+    if($clear){ResourcePackages::saveBinding($id,'','',true);self::save($id,'off','','');return;}
+    $old=self::unifiedSource($id);
+    if($token===''&&($old['repository']??null)===$repo)$token=$old['token']??'';
+    if($repo===''){if($enabled)throw new \RuntimeException('AU_SOURCE_MISSING');ResourcePackages::saveBinding($id,'','',true);self::save($id,'off','','');return;}
+    ResourcePackages::saveBinding($id,$repo,$token,false);
+    self::save($id,$enabled?'shared':'off','','');
+  }
+  public static function explain(string $code): string {
+    return $code.': '.match($code){
+      'AU_REPOSITORY_404'=>'Repository not accessible: check owner/name and token permissions.',
+      'AU_RELEASE_MISSING'=>'Repository accessible, but no stable SpaHost release published yet.',
+      'AU_DESCRIPTOR_MISSING'=>'Stable release exists, but update descriptor is missing.',
+      'AU_ASSET_404'=>'Release exists, but asset download returned 404; check release asset access or retry after publishing.',
+      'AU_SOURCE_MISSING'=>'Configure a GitHub repository first.',
+      'AU_CONFIG'=>'Invalid GitHub source settings.',
+      'AU_TRANSPORT'=>'WordPress could not reach GitHub.',
+      default=>'Update operation failed. Existing application was not intentionally replaced.',
+    };
+  }
+  public static function probe(HostedApp $app): array {
+    $b=self::unifiedSource($app->id);
+    if(!isset($b['repository']))throw new \RuntimeException('AU_SOURCE_MISSING');
+    try{self::api($b,'');}catch(\RuntimeException $e){if($e->getMessage()==='AU_GITHUB_404')throw new \RuntimeException('AU_REPOSITORY_404');throw $e;}
+    try{$d=self::inspectSource($app,$b);}
+    catch(\RuntimeException $e){return ['message'=>'Repository reachable. '.self::explain($e->getMessage())];}
+    return ['message'=>'Repository reachable. Stable release '.$d['version'].' — '.($d['available']?'update available':'already current').'.'];
+  }
   public static function source(string $id): array {
     $c=self::config($id);
     $b=match($c['mode']??'off'){'shared'=>ResourcePackages::binding($id),'separate'=>$c,default=>[]};
@@ -70,7 +107,7 @@ final class GitHubAppUpdates {
       $status=(int)wp_remote_retrieve_response_code($r);
     }
     clearstatcache(true,$file);
-    if($status!==200)throw new \RuntimeException('AU_GITHUB_'.$status);
+    if($status!==200)throw new \RuntimeException($status===404?'AU_ASSET_404':'AU_GITHUB_'.$status);
     if(!is_file($file)||filesize($file)>$limit)throw new \RuntimeException('AU_SIZE');
   }
   private static function findAsset(array $release,string $name): array {
@@ -78,11 +115,14 @@ final class GitHubAppUpdates {
     throw new \RuntimeException('AU_ASSET_MISSING');
   }
   public static function inspect(HostedApp $app): array {
-    $b=self::source($app->id);
+    return self::inspectSource($app,self::source($app->id));
+  }
+  private static function inspectSource(HostedApp $app,array $b): array {
     // App-specific stable release pointer. Never use global latest: repositories may host unrelated assets.
-    $release=self::api($b,'/releases/tags/spahost-'.$app->id.'-stable');
+    try{$release=self::api($b,'/releases/tags/spahost-'.$app->id.'-stable');}
+    catch(\RuntimeException $e){if($e->getMessage()==='AU_GITHUB_404'){try{self::api($b,'');}catch(\RuntimeException $repoError){if($repoError->getMessage()==='AU_GITHUB_404')throw new \RuntimeException('AU_REPOSITORY_404');throw $repoError;}throw new \RuntimeException('AU_RELEASE_MISSING');}throw $e;}
     if(!empty($release['draft'])||!empty($release['prerelease']))throw new \RuntimeException('AU_RELEASE');
-    $a=self::findAsset($release,'spahost-update.json');
+    try{$a=self::findAsset($release,'spahost-update.json');}catch(\RuntimeException $e){throw new \RuntimeException('AU_DESCRIPTOR_MISSING');}
     $tmp=wp_tempnam('spahost-update.json');if(!$tmp)throw new \RuntimeException('AU_TEMP');
     try{
       self::asset($b,$a['id'],16384,$tmp);

@@ -131,121 +131,81 @@ final class AdminPage {
     echo '</div>';
   }
 
+  private function appDetailUrl(string $id): string {
+    return $this->pageUrl('apps').'&app='.rawurlencode($id);
+  }
+
   private function renderAppsTab(): void {
-    $apps = $this->repository->all();
-    echo '<h2>' . esc_html__('Installed applications', 'kornsw-spahost') . '</h2>';
-    if (count($apps) === 0) {
-      echo '<p>' . esc_html__('No applications found yet. Upload a ZIP below or copy an app folder into:', 'kornsw-spahost') . ' <code>' . esc_html($this->directory->getPath()) . '</code></p>';
-    } else {
-      echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-      echo '<input type="hidden" name="action" value="kornsw_spahost_save_apps">';
-      wp_nonce_field('kornsw_spahost_save_apps');
-      echo '<table class="widefat striped"><thead><tr>'
-        . '<th>' . esc_html__('Application', 'kornsw-spahost') . '</th>'
-        . '<th>' . esc_html__('Enabled', 'kornsw-spahost') . '</th>'
-        . '<th>' . esc_html__('Access', 'kornsw-spahost') . '</th>'
-        . '<th>' . esc_html__('Roles / capability (restricted)', 'kornsw-spahost') . '</th>'
-        . '<th>' . esc_html__('Catalog', 'kornsw-spahost') . '</th>'
-         . '<th>' . esc_html__('Offline startup', 'kornsw-spahost') . '</th>'
-        . '<th>' . esc_html__('Status', 'kornsw-spahost') . '</th>'
-        . '</tr></thead><tbody>';
-      foreach ($apps as $app) {
-        $override = $this->settings->getAppOverride($app->id);
-        $fieldPrefix = 'apps[' . $app->id . ']';
-        echo '<tr><td><strong>' . esc_html($app->getName()) . '</strong><br><code>' . esc_html($app->id) . '</code>';
-        if ($app->manifest !== null && $app->manifest->version !== null) {
-          echo ' &middot; v' . esc_html($app->manifest->version);
-        }
-        if (BundledDemos::isDemo($app->id) && BundledDemos::canReplace(BundledDemos::compare(BundledDemos::sourceDirectory($app->id), $app->directory)['status'])) {
-          echo ' &middot; <a href="#kornsw-spahost-demos">' . esc_html__('Update available', 'kornsw-spahost') . '</a>';
-        }
-        if ($app->isServable()) {
-          $appUrl = $this->urls->getAppUrl($app->id);
-          echo '<br><a href="' . esc_url($appUrl) . '" target="_blank" rel="noopener">' . esc_html($appUrl) . '</a>';
-        }
-        if ($app->manifest && $app->manifest->resourcePackages) {
-          echo '<br><a href="'.esc_url($this->pageUrl('apps').'&resourceApp='.rawurlencode($app->id).'#resource-diagnostics').'">Resource diagnostics</a>';
-        }
-        if ($app->manifest) echo '<br><a href="'.esc_url($this->pageUrl('apps').'&updateApp='.rawurlencode($app->id).'#app-updates').'">GitHub update</a>';
-        echo '<input type="hidden" name="' . esc_attr($fieldPrefix . '[present]') . '" value="1"></td>';
-        echo '<td><input type="checkbox" name="' . esc_attr($fieldPrefix . '[enabled]') . '" value="1"' . checked((bool)$override['enabled'], true, false) . '></td>';
+    $apps=$this->repository->all();
+    echo '<style>.ks-apps{max-width:100%;min-width:0}.ks-apps *{box-sizing:border-box}.ks-apps .ks-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.ks-apps .ks-panel{background:white;border:1px solid #dcdcde;padding:16px;margin:12px 0;max-width:760px;overflow-wrap:anywhere}.ks-apps label.ks-field{display:block;margin:12px 0}.ks-apps .ks-field input:not([type=checkbox]),.ks-apps .ks-field select{display:block;width:100%;max-width:420px}.ks-apps select,.ks-apps input,.ks-apps textarea{max-width:100%}.ks-apps .ks-list{width:100%;table-layout:fixed}.ks-apps .ks-list td{vertical-align:middle;overflow-wrap:anywhere}.ks-apps .ks-meta{color:#646970;font-size:12px}.ks-apps .ks-mobile{display:none}.ks-apps .ks-list .button{white-space:nowrap}.ks-apps .ks-status{font-weight:600}.ks-apps details>summary{cursor:pointer;font-weight:600}.ks-apps .ks-demo{padding:10px 0;border-bottom:1px solid #eee}@media(max-width:782px){.ks-apps .ks-desktop{display:none}.ks-apps .ks-mobile{display:block}.ks-apps .ks-list th:first-child{width:70%!important}.ks-apps .ks-list td{padding:10px 8px}.ks-apps .ks-panel{padding:12px}.ks-apps .ks-list .button{min-height:36px}}</style>';
+    echo '<div class="ks-apps">';
+    $id=sanitize_key(wp_unslash((string)($_GET['app']??$_GET['resourceApp']??$_GET['updateApp']??'')));
+    if($id!==''&&isset($apps[$id])) {
+      $this->renderAppDetail($apps[$id]); echo '</div>';return;
+    }
+    echo '<div class="ks-actions"><a class="button button-primary" href="'.esc_url($this->pageUrl('apps').'&view=upload').'">Upload application</a><a class="button" href="'.esc_url($this->pageUrl('apps').'&view=demos').'">Install demo</a></div>';
+    $view=(string)($_GET['view']??'');
+    if($view==='upload'){$this->renderUploadPanel();echo '</div>';return;}
+    if($view==='demos'){$this->renderBundledDemos();echo '</div>';return;}
+    echo '<h2>Installed applications</h2>';
+    if(!$apps){echo '<p>No applications installed.</p></div>';return;}
+    echo '<table class="widefat striped ks-list"><thead><tr><th style="width:34%">Application</th><th class="ks-desktop">Access</th><th class="ks-desktop">Offline</th><th class="ks-desktop">Status</th><th style="width:100px"></th></tr></thead><tbody>';
+    foreach($apps as $app){
+      $status=$app->errors?'Invalid':($app->enabled?'Online':'Disabled');
+      $offline=$app->offlineRequested?'Enabled':'Off';
+      $url=$this->appDetailUrl($app->id);
+      echo '<tr><td><strong><a href="'.esc_url($url).'">'.esc_html($app->getName()).'</a></strong><div class="ks-meta">'.esc_html($app->id.($app->manifest?->version?' · v'.$app->manifest->version:'')).'</div>';
+      echo '<div class="ks-mobile ks-meta">'.esc_html($app->access.' · Offline '.$offline.' · '.$status).'</div></td>';
+      echo '<td class="ks-desktop">'.esc_html($app->access).'</td><td class="ks-desktop">'.esc_html($offline).'</td><td class="ks-desktop ks-status">'.esc_html($status).'</td><td><a class="button" href="'.esc_url($url).'">Details</a></td></tr>';
+    }
+    echo '</tbody></table></div>';
+  }
 
-        $manifestAccess = '-';
-        $manifestCatalog = '-';
-        if ($app->manifest !== null) {
-          $manifestAccess = $app->manifest->access;
-          $manifestCatalog = $app->manifest->catalog;
-        }
-        echo '<td>' . $this->renderSelect($fieldPrefix . '[access]', AppManifest::ACCESS_LEVELS, $override['access'], $manifestAccess) . '</td>';
-        $rolesText = '';
-        if (is_array($override['roles'])) {
-          $rolesText = implode(', ', $override['roles']);
-        }
-        $capabilityText = '';
-        if (is_string($override['capability'])) {
-          $capabilityText = $override['capability'];
-        }
-        $rolesPlaceholder = '';
-        $capabilityPlaceholder = '';
-        if ($app->manifest !== null) {
-          $rolesPlaceholder = implode(', ', $app->manifest->roles);
-          $capabilityPlaceholder = (string)$app->manifest->capability;
-        }
-        echo '<td><input type="text" class="regular-text" style="width:14em" name="' . esc_attr($fieldPrefix . '[roles]') . '" value="' . esc_attr($rolesText) . '" placeholder="' . esc_attr($rolesPlaceholder) . '" title="' . esc_attr__('Comma-separated role slugs, e.g. subscriber, editor', 'kornsw-spahost') . '"><br>'
-          . '<input type="text" style="width:14em" name="' . esc_attr($fieldPrefix . '[capability]') . '" value="' . esc_attr($capabilityText) . '" placeholder="' . esc_attr($capabilityPlaceholder) . '" title="' . esc_attr__('Optional capability, e.g. read', 'kornsw-spahost') . '"></td>';
-        echo '<td>' . $this->renderSelect($fieldPrefix . '[catalog]', AppManifest::CATALOG_MODES, $override['catalog'], $manifestCatalog) . '</td>';
-        echo '<td><label><input type="checkbox" name="' . esc_attr($fieldPrefix . '[offline]') . '" value="1"' . checked($app->offlineRequested, true, false) . '> ' . esc_html__('Enable', 'kornsw-spahost') . '</label><br><small>' . esc_html(\KornSW\SpaHost\Http\OfflineDelivery::eligibility($app) ?? 'Authorized static resources only. Downloaded copies remain usable offline until the next confirmed denial. Soft revoke retains static resources but blocks app launch; use expiring app licenses for stronger limits. Readiness is verified on device.') . '</small></td>';
-        echo '<td>';
-        if (count($app->errors) > 0) {
-          echo '<span style="color:#b32d2e">&#9888; ' . esc_html__('Not served:', 'kornsw-spahost') . '</span><ul style="margin:0;list-style:disc;padding-left:1.2em">';
-          foreach ($app->errors as $error) {
-            echo '<li>' . esc_html($error) . '</li>';
-          }
-          echo '</ul>';
-        } elseif (!$app->enabled) {
-          echo esc_html__('Disabled', 'kornsw-spahost');
-        } else {
-          echo '<span style="color:#008a20">&#10003; ' . esc_html__('Online', 'kornsw-spahost') . '</span> (' . esc_html($app->access) . ')';
-        }
-        echo '</td></tr>';
-      }
-      echo '</tbody></table>';
-      echo '<p class="description">' . esc_html__('Empty fields use the values of the app\'s app.json (shown as placeholder / default option).', 'kornsw-spahost') . '</p>';
-      submit_button(__('Save applications', 'kornsw-spahost'));
-      echo '</form>';
+  private function renderUploadPanel(): void {
+    echo '<div class="ks-panel"><h2>Upload / replace application</h2><form method="post" enctype="multipart/form-data" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="kornsw_spahost_upload">';
+    wp_nonce_field('kornsw_spahost_upload');
+    echo '<p><input type="file" name="package" accept=".zip,application/zip" required></p><p><label><input type="checkbox" name="overwrite" value="1"> Replace existing application</label></p><p class="description">ZIP with app.json and entry HTML. Maximum upload: '.esc_html(size_format(wp_max_upload_size())).'</p>';
+    submit_button('Upload and install');echo '</form><a href="'.esc_url($this->pageUrl('apps')).'">Back to applications</a></div>';
+  }
 
-      echo '<h3>' . esc_html__('Remove an application', 'kornsw-spahost') . '</h3>';
-      echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" onsubmit="return confirm(\'' . esc_js(__('Delete the application folder with all its files? User settings stored by the app are kept.', 'kornsw-spahost')) . '\');">';
-      echo '<input type="hidden" name="action" value="kornsw_spahost_delete">';
-      wp_nonce_field('kornsw_spahost_delete');
-      echo '<select name="appId">';
-      foreach ($apps as $app) {
-        echo '<option value="' . esc_attr($app->id) . '">' . esc_html($app->id) . '</option>';
-      }
-      echo '</select> ';
-      submit_button(__('Delete application', 'kornsw-spahost'), 'delete', 'submit', false);
+  private function renderAppDetail(\KornSW\SpaHost\Apps\HostedApp $app): void {
+    echo '<p><a href="'.esc_url($this->pageUrl('apps')).'">← Applications</a></p><h2>'.esc_html($app->getName()).'</h2><p class="ks-meta">'.esc_html($app->id.' · v'.($app->manifest?->version??'unknown')).'</p>';
+    if($app->isServable())echo '<p><a class="button" target="_blank" rel="noopener" href="'.esc_url($this->urls->getAppUrl($app->id)).'">Open application</a></p>';
+    foreach($app->errors as $error)echo '<p class="notice notice-error">'.esc_html($error).'</p>';
+    $o=$this->settings->getAppOverride($app->id);$m=$app->manifest;$f='apps['.$app->id.']';
+    echo '<section class="ks-panel"><h3>Application settings</h3><form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="kornsw_spahost_save_apps"><input type="hidden" name="detailApp" value="'.esc_attr($app->id).'">';
+    wp_nonce_field('kornsw_spahost_save_apps');
+    echo '<input type="hidden" name="'.esc_attr($f.'[present]').'" value="1"><p><label><input type="checkbox" name="'.esc_attr($f.'[enabled]').'" value="1"'.checked((bool)$o['enabled'],true,false).'> Enabled</label></p>';
+    echo '<label class="ks-field">Access '.$this->renderSelect($f.'[access]',AppManifest::ACCESS_LEVELS,$o['access'],$m?->access??'admin').'</label>';
+    echo '<label class="ks-field">Roles (comma-separated)<input name="'.esc_attr($f.'[roles]').'" value="'.esc_attr(is_array($o['roles'])?implode(', ',$o['roles']):'').'" placeholder="'.esc_attr(implode(', ',$m?->roles??[])).'"></label>';
+    echo '<label class="ks-field">Capability<input name="'.esc_attr($f.'[capability]').'" value="'.esc_attr((string)$o['capability']).'" placeholder="'.esc_attr((string)$m?->capability).'"></label>';
+    echo '<label class="ks-field">Catalog '.$this->renderSelect($f.'[catalog]',AppManifest::CATALOG_MODES,$o['catalog'],$m?->catalog??'hidden').'</label>';
+    echo '<p><label><input type="checkbox" name="'.esc_attr($f.'[offline]').'" value="1"'.checked($app->offlineRequested,true,false).'> Enable offline startup</label></p><p class="description">'.esc_html(\KornSW\SpaHost\Http\OfflineDelivery::eligibility($app)??'Authorized static files remain on the device; readiness is verified on the device.').'</p>';
+    submit_button('Save application settings');echo '</form></section>';
+    if($m)$this->renderUnifiedGitHub($app);
+    if($m&&$m->resourcePackages){echo '<details class="ks-panel"><summary>Resource diagnostics</summary>';$this->renderResourceDiagnostics([$app->id=>$app],$app->id);echo '</details>';}
+    echo '<details class="ks-panel"><summary>Remove application</summary><form method="post" action="'.esc_url(admin_url('admin-post.php')).'" onsubmit="return confirm(\'Delete application files?\');"><input type="hidden" name="action" value="kornsw_spahost_delete"><input type="hidden" name="appId" value="'.esc_attr($app->id).'">';
+    wp_nonce_field('kornsw_spahost_delete');submit_button('Delete application','delete');echo '</form></details>';
+  }
+
+  private function renderUnifiedGitHub(\KornSW\SpaHost\Apps\HostedApp $app): void {
+    $id=$app->id;$u=\KornSW\SpaHost\Apps\GitHubAppUpdates::class;$b=$u::unifiedSource($id);$enabled=$u::enabled($id);
+    echo '<section class="ks-panel" id="app-updates"><h3>GitHub source</h3><p class="description">Optional shared source for external resources and application releases. Contents: Read-only token; stored on the server.</p>';
+    $last=get_transient('kornsw_spahost_update_'.get_current_user_id().'_'.$id);
+    if(is_array($last))echo '<p><strong>'.esc_html($last['message']).'</strong></p>';
+    echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="kornsw_spahost_app_update"><input type="hidden" name="appId" value="'.esc_attr($id).'">';
+    wp_nonce_field('kornsw_spahost_app_update');
+    echo '<label class="ks-field">Repository<input name="repository" value="'.esc_attr($b['repository']??'').'" placeholder="owner/repository"></label><label class="ks-field">Read token<input name="token" type="password" autocomplete="new-password" placeholder="'.(!empty($b['token'])?'Configured; leave blank to keep':'Optional for public repository').'"></label>';
+    echo '<p><label><input type="checkbox" name="enableUpdates" value="1"'.checked($enabled,true,false).'> Enable application updates from this repository</label></p><p><label><input type="checkbox" name="clear" value="1"> Remove GitHub source and disable updates</label></p>';
+    echo '<button class="button button-primary" name="operation" value="save">Save GitHub source</button></form>';
+    if(isset($b['repository'])){
+      echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'" class="ks-actions"><input type="hidden" name="action" value="kornsw_spahost_app_update"><input type="hidden" name="appId" value="'.esc_attr($id).'">';
+      wp_nonce_field('kornsw_spahost_app_update');
+      echo '<button class="button" name="operation" value="probe">Check repository / release</button>';
+      if($enabled)echo '<button class="button button-primary" name="operation" value="install">Update application</button>';
       echo '</form>';
     }
-
-    echo '<h2>' . esc_html__('Upload / update an application (ZIP)', 'kornsw-spahost') . '</h2>';
-    echo '<p>' . esc_html__('The ZIP contains app.json and the entry HTML file in its root (or in exactly one top-level folder). Server-side code (PHP etc.) and hidden files are rejected.', 'kornsw-spahost') . '</p>';
-    echo '<form method="post" enctype="multipart/form-data" action="' . esc_url(admin_url('admin-post.php')) . '">';
-    echo '<input type="hidden" name="action" value="kornsw_spahost_upload">';
-    wp_nonce_field('kornsw_spahost_upload');
-    echo '<input type="file" name="package" accept=".zip,application/zip" required> ';
-    echo '<label><input type="checkbox" name="overwrite" value="1"> ' . esc_html__('Replace existing application', 'kornsw-spahost') . '</label>';
-    echo '<p class="description">' . esc_html(sprintf(__('Maximum upload size of this server: %s.', 'kornsw-spahost'), size_format(wp_max_upload_size()))) . '</p>';
-    submit_button(__('Upload and install', 'kornsw-spahost'));
-    echo '</form>';
-
-    $this->renderAppUpdates($apps);
-    $this->renderResourceSources($apps);
-    $this->renderResourceDiagnostics($apps);
-    $this->renderBundledDemos();
-
-    echo '<h2>' . esc_html__('Shortcodes', 'kornsw-spahost') . '</h2>';
-    echo '<p><code>[kornsw_spahost_gallery]</code> / <code>[kornsw_spahost_catalog]</code> ' . esc_html__('lists the applications visible to the current visitor.', 'kornsw-spahost') . '<br>'
-      . '<code>[kornsw_spahost_launch app="&lt;app-id&gt;" label="Start"]</code> ' . esc_html__('renders a start button (with login when required).', 'kornsw-spahost') . '</p>';
+    echo '</section>';
   }
 
   private function renderSettingsTab(): void {
@@ -361,6 +321,8 @@ final class AdminPage {
       $this->settings->saveAppOverride($app->id, isset($row['enabled']) && $row['enabled'] === '1', $access, $roles, $capability, $catalog, ($row['offline'] ?? '') === '1');
       $count++;
     }
+    $detail=sanitize_key(wp_unslash((string)($_POST['detailApp']??'')));
+    if($detail!==''&&$this->repository->find($detail)){set_transient(self::NOTICE_TRANSIENT_PREFIX.get_current_user_id(),['type'=>'success','message'=>'Application settings saved.'],120);wp_safe_redirect($this->appDetailUrl($detail));exit;}
     $this->redirectWithNotice('apps', 'success', sprintf(__('%d application(s) saved.', 'kornsw-spahost'), $count));
   }
 
@@ -481,19 +443,18 @@ final class AdminPage {
    * Installs an uploaded ZIP.
    */
 
-  private function renderResourceDiagnostics(array $apps): void {
-    $id=sanitize_key(wp_unslash((string)($_GET['resourceApp']??'')));
+  private function renderResourceDiagnostics(array $apps, string $id): void {
     $app=$apps[$id]??null;
     if(!$app||!$app->manifest||!$app->manifest->resourcePackages)return;
     $d=ResourceDiagnostics::snapshot($app,$this->directory);
-    echo '<section id="resource-diagnostics"><h2>Resource diagnostics: '.esc_html($id).'</h2>';
+    echo '<section id="resource-diagnostics">';
     echo '<p>Server cache: '.esc_html((string)$d['readyChunks']).' / '.esc_html((string)$d['totalChunks']).' chunks; '.esc_html(size_format($d['readyBytes'])).' / '.esc_html(size_format($d['totalBytes'])).'. Browser offline readiness is separate.</p>';
     echo '<p>Repository: '.esc_html($d['repository']??'Not configured').' | Token: '.($d['tokenConfigured']?'Configured (not yet verified)':'Missing').' | Protection: '.esc_html($d['protection']).' | Storage writable: '.($d['storageWritable']?'Yes':'No').' | ZIP: '.($d['zipAvailable']?'Yes':'No').'</p>';
     if($d['lastTest'])echo '<p><strong>Last explicit test: '.esc_html($d['lastTest']['code']).'</strong> '.esc_html($d['lastTest']['detail']).'</p>';
     echo '<p>Test one chunk using the production download path. This may download and cache that chunk. No credentials appear in this report.</p>';
     echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="kornsw_spahost_resource_test"><input type="hidden" name="appId" value="'.esc_attr($id).'">';
     wp_nonce_field('kornsw_spahost_resource_test');
-    echo '<label>Package / chunk <select name="chunk">';
+    echo '<label class="ks-field">Package / chunk <select name="chunk">';
     foreach($d['chunks'] as $c)echo '<option value="'.esc_attr($c['package'].':'.$c['index']).'">'.esc_html($c['asset'].' — '.$c['state'].' — '.size_format($c['bytes'])).'</option>';
     echo '</select></label>';
     submit_button('Test selected resource chunk');
@@ -507,30 +468,7 @@ final class AdminPage {
     $chunk=wp_unslash((string)($_POST['chunk']??''));
     if(!$app||!preg_match('/^([a-z0-9-]+):([0-9]{1,3})$/D',$chunk,$m))wp_die('Invalid resource test.',400);
     try {ResourceDiagnostics::test($app,$m[1],(int)$m[2]);}catch(\Throwable $e){wp_die('Invalid resource test.',400);}
-    wp_safe_redirect($this->pageUrl('apps').'&resourceApp='.rawurlencode($id).'#resource-diagnostics');exit;
-  }
-
-  private function renderAppUpdates(array $apps): void {
-    $id=sanitize_key(wp_unslash((string)($_GET['updateApp']??'')));
-    $app=$apps[$id]??null;
-    if(!$app||!$app->manifest)return;
-    $c=\KornSW\SpaHost\Apps\GitHubAppUpdates::config($id);
-    $shared=\KornSW\SpaHost\Apps\ResourcePackages::binding($id);
-    $mode=$c['mode']??'off';
-    echo '<section id="app-updates"><h2>GitHub application update: '.esc_html($id).'</h2><p>Installed version: '.esc_html($app->manifest->version??'unknown').'. Updates require explicit administrator authorization; resource cache and app overrides are retained.</p>';
-    $last=get_transient('kornsw_spahost_update_'.get_current_user_id().'_'.$id);
-    if(is_array($last))echo '<p><strong>'.esc_html($last['message']).'</strong></p>';
-    echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="kornsw_spahost_app_update"><input type="hidden" name="appId" value="'.esc_attr($id).'">';
-    wp_nonce_field('kornsw_spahost_app_update');
-    echo '<p><label>Update source <select name="mode">';
-    foreach(['off'=>'Disabled','shared'=>'Reuse existing resource source','separate'=>'Separate GitHub repository'] as $k=>$label){
-      if($k==='shared'&&!isset($shared['repository']))continue;
-      echo '<option value="'.esc_attr($k).'"'.selected($mode,$k,false).'>'.esc_html($label).'</option>';
-    }
-    echo '</select></label></p><p><label>Separate repository <input name="repository" value="'.esc_attr($c['repository']??'').'" placeholder="owner/repository"></label></p><p><label>Read token <input name="token" type="password" autocomplete="new-password" placeholder="Leave blank to keep; optional for public repository"></label></p>';
-    echo '<button class="button" name="operation" value="save">Save update source</button> ';
-    if($mode!=='off')echo '<button class="button" name="operation" value="check">Check for update</button> <button class="button button-primary" name="operation" value="install">Update application</button>';
-    echo '</form></section>';
+    wp_safe_redirect($this->appDetailUrl($id).'#resource-diagnostics');exit;
   }
 
   public function handleAppUpdate(): void {
@@ -542,46 +480,32 @@ final class AdminPage {
     try{
       $u=\KornSW\SpaHost\Apps\GitHubAppUpdates::class;
       if($op==='save'){
-        $u::save($id,(string)($_POST['mode']??''),trim(wp_unslash((string)($_POST['repository']??''))),trim(wp_unslash((string)($_POST['token']??''))));
-        $message='Update source saved.';
-      }elseif($op==='check'||$op==='install'){
-        $d=$op==='check'?$u::inspect($app):$u::install($app,$this->installer,$this->directory);
-        $message=$d['available']?($op==='check'?'Update available: ':'Application updated to ').$d['version'].' ('.size_format($d['bytes']).')':'Already current; no update installed.';
+        $u::saveUnified($id,trim(wp_unslash((string)($_POST['repository']??''))),trim(wp_unslash((string)($_POST['token']??''))),($_POST['enableUpdates']??'')==='1',($_POST['clear']??'')==='1');
+        $message='GitHub source saved.';
+      }elseif($op==='probe'||$op==='check'){
+        $d=$u::probe($app);
+        $message=$d['message'];
+      }elseif($op==='install'){
+        $d=$u::install($app,$this->installer,$this->directory);
+        $message=$d['available']?'Application updated to '.$d['version']:'Already current.';
       }else throw new \RuntimeException('AU_CONFIG');
     }catch(\Throwable $e){
-      $message=preg_match('/^AU_[A-Z_0-9]+/',$e->getMessage(),$m)?$m[0]:'AU_INTERNAL';
-      if($message==='AU_INSTALL')$message=$e->getMessage();
+      $code=preg_match('/^AU_[A-Z_0-9]+/',$e->getMessage(),$m)?$m[0]:'AU_INTERNAL';
+      $message=$code==='AU_INSTALL'?$e->getMessage():\KornSW\SpaHost\Apps\GitHubAppUpdates::explain($code);
     }
     set_transient('kornsw_spahost_update_'.get_current_user_id().'_'.$id,['message'=>$message],600);
-    wp_safe_redirect($this->pageUrl('apps').'&updateApp='.rawurlencode($id).'#app-updates');exit;
-  }
-
-  private function renderResourceSources(array $apps): void {
-    foreach ($apps as $app) {
-      if (!$app->manifest || !$app->manifest->resourcePackages) continue;
-      $binding=\KornSW\SpaHost\Apps\ResourcePackages::binding($app->id);
-      echo '<h2>External resource source: '.esc_html($app->id).'</h2><p><a href="'.esc_url($this->pageUrl('apps').'&resourceApp='.rawurlencode($app->id).'#resource-diagnostics').'">Resource diagnostics</a></p>';
-      echo '<p>Private GitHub repository, fine-grained token with Contents: Read only. Token is stored server-side in the WordPress database (not encrypted); never shipped to browsers. Approve only trusted packages.</p>';
-      echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';
-      echo '<input type="hidden" name="action" value="kornsw_spahost_resource_source"><input type="hidden" name="appId" value="'.esc_attr($app->id).'">';
-      wp_nonce_field('kornsw_spahost_resource_source');
-      echo '<p><label>Repository <input name="repository" type="text" class="regular-text" value="'.esc_attr($binding['repository']??'').'" placeholder="owner/repository"></label></p>';
-      echo '<p><label>Read token <input name="token" type="password" autocomplete="new-password" class="regular-text" placeholder="'.(isset($binding['token'])?'Configured; leave blank to keep':'Not configured').'"></label></p>';
-      echo '<p><label><input type="checkbox" name="clear" value="1"> Remove stored credentials</label></p>';
-      submit_button('Save resource source');
-      echo '</form>';
-    }
+    wp_safe_redirect($this->appDetailUrl($id).'#app-updates');exit;
   }
 
   public function handleResourceSource(): void {
+    // Compatibility for already open legacy forms; new UI uses the unified source.
     $this->guard('kornsw_spahost_resource_source');
     $id=sanitize_key(wp_unslash((string)($_POST['appId']??'')));
     $app=$this->repository->find($id);
-    if (!$app || !$app->manifest || !$app->manifest->resourcePackages) $this->redirectWithNotice('apps','error','No resource package declared.');
-    try {
-      \KornSW\SpaHost\Apps\ResourcePackages::saveBinding($id,trim(wp_unslash((string)($_POST['repository']??''))),trim(wp_unslash((string)($_POST['token']??''))),($_POST['clear']??'')==='1');
-    } catch (\Throwable $e) { $this->redirectWithNotice('apps','error',$e->getMessage()); }
-    $this->redirectWithNotice('apps','success','Resource source saved. Open the protected application to fetch resources.');
+    if(!$app||!$app->manifest)wp_die('Invalid application.',400);
+    try{\KornSW\SpaHost\Apps\GitHubAppUpdates::saveUnified($id,trim(wp_unslash((string)($_POST['repository']??''))),trim(wp_unslash((string)($_POST['token']??''))),\KornSW\SpaHost\Apps\GitHubAppUpdates::enabled($id),($_POST['clear']??'')==='1');}
+    catch(\Throwable $e){$this->redirectWithNotice('apps','error','GitHub source not saved.');}
+    wp_safe_redirect($this->appDetailUrl($id));exit;
   }
 
   public function handleUpload(): void {

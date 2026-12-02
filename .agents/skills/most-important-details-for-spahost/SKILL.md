@@ -95,3 +95,6 @@ Before changing code for a resource incident, use Applications → Resource diag
 
 ## GitHub application updates
 Follow doc/github-app-updates.md. Use explicit admin opt-in and app-specific stable release descriptor; do not infer authorization to install code from resource credentials. Publish only after green tests; preserve effective access policy and resource cache. Diagnose AU codes before changes. Real WP update and offline device acceptance are mandatory.
+
+## App administration UX
+Keep Applications a compact responsive read-only list with Upload and Install demo entry points. All per-app mutations and GitHub/resource diagnostics belong exclusively to that app's Details view. One shared repository/token form, explicit updates opt-in, repository/release probe before install. Do not add global per-app forms or unconditional update links to the list. Verify at 390px mobile width.

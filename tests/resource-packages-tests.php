@@ -26,3 +26,6 @@ foreach(['appId'=>'other','asset'=>'../game.zip','version'=>'latest','bytes'=>10
   try{\KornSW\SpaHost\Apps\GitHubAppUpdates::validateDescriptor($x,'game');}catch(\RuntimeException $e){$rejected=true;}
   TestRun::check($rejected,'Reject invalid update descriptor '.$k);
 }
+
+TestRun::check(str_contains(\KornSW\SpaHost\Apps\GitHubAppUpdates::explain('AU_RELEASE_MISSING'),'Repository accessible'),'Missing release distinct from repository access');
+TestRun::check(str_contains(\KornSW\SpaHost\Apps\GitHubAppUpdates::explain('AU_REPOSITORY_404'),'token'),'Repository access remediation');
