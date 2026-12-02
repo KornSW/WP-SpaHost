@@ -25,7 +25,7 @@ final class AppInstaller {
    *
    * @return array{appId: ?string, errors: list<string>}
    */
-  public function installFromZip(string $zipFile, string $originalFileName, bool $overwrite): array {
+  public function installFromZip(string $zipFile, string $originalFileName, bool $overwrite, ?string $expectedId = null, ?string $expectedVersion = null, ?AppManifest $previous = null): array {
     if (!class_exists(ZipArchive::class)) {
       return self::failure('The PHP extension "zip" is not available on this server. Upload the app folder via FTP/SFTP instead (see Deployment tab).');
     }
@@ -37,7 +37,7 @@ final class AppInstaller {
       return self::failure('The file is not a readable ZIP archive.');
     }
     try {
-      return $this->install($zip, $originalFileName, $overwrite);
+      return $this->install($zip, $originalFileName, $overwrite, $expectedId, $expectedVersion, $previous);
     } finally {
       $zip->close();
     }
@@ -99,10 +99,14 @@ final class AppInstaller {
     if ($appId === null) {
       return self::failure('No valid application id: set "id" in app.json (a-z, 0-9, "-").');
     }
+    if ($expectedId !== null && ($appId !== $expectedId || ($manifestData['id'] ?? null) !== $expectedId || ($manifestData['version'] ?? null) !== $expectedVersion)) return self::failure('AU_ID_VERSION: Update package identity/version mismatch.');
     $manifestErrors = [];
     $manifest = AppManifest::parse($manifestData, $appId, $manifestErrors);
     if ($manifest === null) {
       return ['appId' => $appId, 'errors' => $manifestErrors];
+    }
+    if ($previous !== null && ($manifest->access !== $previous->access || $manifest->roles !== $previous->roles || $manifest->capability !== $previous->capability || $manifest->catalog !== $previous->catalog)) {
+      return self::failure('AU_POLICY_CHANGE: Update changes manifest access or catalog defaults; review via manual installation.', $appId);
     }
     if (!in_array($manifest->entry, $layout['files'], true)) {
       return self::failure('The entry file "' . $manifest->entry . '" is missing in the ZIP.', $appId);

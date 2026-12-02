@@ -92,3 +92,6 @@ Ship an app-specific opaque PNG Apple touch icon (180x180) and manifest PNG icon
 ## External resource packages: mandatory diagnostics workflow
 
 Before changing code for a resource incident, use Applications → Resource diagnostics; follow [doc/resource-diagnostics.md](../../../doc/resource-diagnostics.md). Record exact versions, pinned ref, failed resource and RP code; distinguish source binding, authorization/protection, transport, archive integrity, server cache, HTTP routing and browser offline state. Test one chunk through production resolver before changes. Never reveal tokens or bypass access protection. Require reproducible regression tests and deployed WordPress/device verification; a green producer build alone is insufficient.
+
+## GitHub application updates
+Follow doc/github-app-updates.md. Use explicit admin opt-in and app-specific stable release descriptor; do not infer authorization to install code from resource credentials. Publish only after green tests; preserve effective access policy and resource cache. Diagnose AU codes before changes. Real WP update and offline device acceptance are mandatory.

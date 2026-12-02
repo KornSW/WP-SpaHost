@@ -18,3 +18,11 @@ TestRun::equals('RP_STORAGE_UNPROTECTED',ResourcePackages::errorCode(new \Runtim
 TestRun::equals('RP_INTERNAL',ResourcePackages::errorCode(new \RuntimeException('secret must not escape')),'Unknown exception redacted');
 TestRun::equals('RP_ARCHIVE_HASH',ResourcePackages::errorCode(new \RuntimeException('Resource archive checksum or size mismatch.')),'Archive integrity diagnostic');
 TestRun::check(str_contains(\KornSW\SpaHost\Admin\ResourceDiagnostics::describe('RP_GITHUB_404'),'private'),'Remediation for private repository 404');
+
+$d=['protocol'=>'kornsw-spahost-update/1','appId'=>'game','version'=>'0.1.23','asset'=>'game.zip','bytes'=>100,'sha256'=>str_repeat('a',64)];
+TestRun::equals($d,\KornSW\SpaHost\Apps\GitHubAppUpdates::validateDescriptor($d,'game'),'Valid application update descriptor');
+foreach(['appId'=>'other','asset'=>'../game.zip','version'=>'latest','bytes'=>100000001,'sha256'=>'bad'] as $k=>$bad){
+  $x=$d;$x[$k]=$bad;$rejected=false;
+  try{\KornSW\SpaHost\Apps\GitHubAppUpdates::validateDescriptor($x,'game');}catch(\RuntimeException $e){$rejected=true;}
+  TestRun::check($rejected,'Reject invalid update descriptor '.$k);
+}

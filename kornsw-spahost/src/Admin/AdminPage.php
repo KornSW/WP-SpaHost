@@ -43,6 +43,7 @@ final class AdminPage {
     add_action('admin_menu', [$this, 'registerMenu']);
     add_filter('plugin_action_links_' . plugin_basename(KORNSW_SPAHOST_FILE), [$this, 'addSettingsLink']);
     add_action('admin_post_kornsw_spahost_save_apps', [$this, 'handleSaveApps']);
+    add_action('admin_post_kornsw_spahost_app_update', [$this, 'handleAppUpdate']);
     add_action('admin_post_kornsw_spahost_resource_test', [$this, 'handleResourceTest']);
     add_action('admin_post_kornsw_spahost_resource_source', [$this, 'handleResourceSource']);
     add_action('admin_post_kornsw_spahost_upload', [$this, 'handleUpload']);
@@ -165,6 +166,7 @@ final class AdminPage {
         if ($app->manifest && $app->manifest->resourcePackages) {
           echo '<br><a href="'.esc_url($this->pageUrl('apps').'&resourceApp='.rawurlencode($app->id).'#resource-diagnostics').'">Resource diagnostics</a>';
         }
+        if ($app->manifest) echo '<br><a href="'.esc_url($this->pageUrl('apps').'&updateApp='.rawurlencode($app->id).'#app-updates').'">GitHub update</a>';
         echo '<input type="hidden" name="' . esc_attr($fieldPrefix . '[present]') . '" value="1"></td>';
         echo '<td><input type="checkbox" name="' . esc_attr($fieldPrefix . '[enabled]') . '" value="1"' . checked((bool)$override['enabled'], true, false) . '></td>';
 
@@ -236,6 +238,7 @@ final class AdminPage {
     submit_button(__('Upload and install', 'kornsw-spahost'));
     echo '</form>';
 
+    $this->renderAppUpdates($apps);
     $this->renderResourceSources($apps);
     $this->renderResourceDiagnostics($apps);
     $this->renderBundledDemos();
@@ -505,6 +508,52 @@ final class AdminPage {
     if(!$app||!preg_match('/^([a-z0-9-]+):([0-9]{1,3})$/D',$chunk,$m))wp_die('Invalid resource test.',400);
     try {ResourceDiagnostics::test($app,$m[1],(int)$m[2]);}catch(\Throwable $e){wp_die('Invalid resource test.',400);}
     wp_safe_redirect($this->pageUrl('apps').'&resourceApp='.rawurlencode($id).'#resource-diagnostics');exit;
+  }
+
+  private function renderAppUpdates(array $apps): void {
+    $id=sanitize_key(wp_unslash((string)($_GET['updateApp']??'')));
+    $app=$apps[$id]??null;
+    if(!$app||!$app->manifest)return;
+    $c=\KornSW\SpaHost\Apps\GitHubAppUpdates::config($id);
+    $shared=\KornSW\SpaHost\Apps\ResourcePackages::binding($id);
+    $mode=$c['mode']??'off';
+    echo '<section id="app-updates"><h2>GitHub application update: '.esc_html($id).'</h2><p>Installed version: '.esc_html($app->manifest->version??'unknown').'. Updates require explicit administrator authorization; resource cache and app overrides are retained.</p>';
+    $last=get_transient('kornsw_spahost_update_'.get_current_user_id().'_'.$id);
+    if(is_array($last))echo '<p><strong>'.esc_html($last['message']).'</strong></p>';
+    echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="kornsw_spahost_app_update"><input type="hidden" name="appId" value="'.esc_attr($id).'">';
+    wp_nonce_field('kornsw_spahost_app_update');
+    echo '<p><label>Update source <select name="mode">';
+    foreach(['off'=>'Disabled','shared'=>'Reuse existing resource source','separate'=>'Separate GitHub repository'] as $k=>$label){
+      if($k==='shared'&&!isset($shared['repository']))continue;
+      echo '<option value="'.esc_attr($k).'"'.selected($mode,$k,false).'>'.esc_html($label).'</option>';
+    }
+    echo '</select></label></p><p><label>Separate repository <input name="repository" value="'.esc_attr($c['repository']??'').'" placeholder="owner/repository"></label></p><p><label>Read token <input name="token" type="password" autocomplete="new-password" placeholder="Leave blank to keep; optional for public repository"></label></p>';
+    echo '<button class="button" name="operation" value="save">Save update source</button> ';
+    if($mode!=='off')echo '<button class="button" name="operation" value="check">Check for update</button> <button class="button button-primary" name="operation" value="install">Update application</button>';
+    echo '</form></section>';
+  }
+
+  public function handleAppUpdate(): void {
+    $this->guard('kornsw_spahost_app_update');
+    $id=sanitize_key(wp_unslash((string)($_POST['appId']??'')));
+    $app=$this->repository->find($id);
+    if(!$app||!$app->manifest)wp_die('Invalid application.',400);
+    $op=(string)($_POST['operation']??'');
+    try{
+      $u=\KornSW\SpaHost\Apps\GitHubAppUpdates::class;
+      if($op==='save'){
+        $u::save($id,(string)($_POST['mode']??''),trim(wp_unslash((string)($_POST['repository']??''))),trim(wp_unslash((string)($_POST['token']??''))));
+        $message='Update source saved.';
+      }elseif($op==='check'||$op==='install'){
+        $d=$op==='check'?$u::inspect($app):$u::install($app,$this->installer,$this->directory);
+        $message=$d['available']?($op==='check'?'Update available: ':'Application updated to ').$d['version'].' ('.size_format($d['bytes']).')':'Already current; no update installed.';
+      }else throw new \RuntimeException('AU_CONFIG');
+    }catch(\Throwable $e){
+      $message=preg_match('/^AU_[A-Z_0-9]+/',$e->getMessage(),$m)?$m[0]:'AU_INTERNAL';
+      if($message==='AU_INSTALL')$message=$e->getMessage();
+    }
+    set_transient('kornsw_spahost_update_'.get_current_user_id().'_'.$id,['message'=>$message],600);
+    wp_safe_redirect($this->pageUrl('apps').'&updateApp='.rawurlencode($id).'#app-updates');exit;
   }
 
   private function renderResourceSources(array $apps): void {
