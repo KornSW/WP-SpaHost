@@ -4,6 +4,11 @@
 
 *(none)*
 
+## v 0.2.17
+released **2026-12-02**, including:
+ - feat: add protected external static resource packages and offline inventory integration
+
+
 ## v 0.2.16
 released **2026-11-30**, including:
  - Merge branch 'master' of https://github.com/KornSW/WP-SpaHost

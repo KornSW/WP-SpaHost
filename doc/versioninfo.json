@@ -1,13 +1,13 @@
 {
-  "currentVersionWithSuffix": "0.2.16",
+  "currentVersionWithSuffix": "0.2.17",
   "releaseType": "",
-  "currentVersion": "0.2.16",
+  "currentVersion": "0.2.17",
   "currentMajor": 0,
   "currentMinor": 2,
-  "currentFix": 16,
-  "previousVersion": "0.2.15",
+  "currentFix": 17,
+  "previousVersion": "0.2.16",
   "changeGrade": "fix",
-  "versionTimeInfo": "12:18:13",
-  "versionDateInfo": "2026-11-30",
-  "versionNotes": "- Merge branch 'master' of https://github.com/KornSW/WP-SpaHost\n- jule\n"
+  "versionTimeInfo": "18:00:26",
+  "versionDateInfo": "2026-12-02",
+  "versionNotes": "- feat: add protected external static resource packages and offline inventory integration\n"
 }
