@@ -129,7 +129,7 @@ final class ResourcePackages {
     if (!in_array($protection['status'],[ProtectionCheck::STATUS_PROTECTED,ProtectionCheck::STATUS_OUTSIDE_WEBROOT],true)) {
       throw new \RuntimeException('Application storage is not confirmed protected.');
     }
-    $base=$directory->getPath().'/.resource-cache/'.$app->id.'/'.$p['id'].'/'.$c['sha256'];
+    $base=self::cacheBase($app,$p,$c);
     if (!wp_mkdir_p(dirname($base))) throw new \RuntimeException('Cannot create resource cache.');
     $lock=fopen($base.'.lock','c');
     if (!$lock) throw new \RuntimeException('Resource cache unavailable.');
@@ -148,6 +148,44 @@ final class ResourcePackages {
     } finally { flock($lock,LOCK_UN); fclose($lock); }
   }
 
+  public static function errorCode(\Throwable $e): string {
+    $message=$e->getMessage();
+    if (preg_match('/^RP_[A-Z_]+(?:_[0-9]+)?$/D',$message)) return $message;
+    return match ($message) {
+      'Private resource packages require non-public access.' => 'RP_PUBLIC_ACCESS',
+      'Resource source not configured by administrator.' => 'RP_SOURCE_MISSING',
+      'Application storage is not confirmed protected.' => 'RP_STORAGE_UNPROTECTED',
+      'Cannot create resource cache.', 'Resource cache unavailable.', 'Cannot stage resources.', 'Cannot create resource directory.', 'Cannot write resource.', 'Cannot activate resource chunk.' => 'RP_STORAGE_WRITE',
+      'Resource download in progress; retry.' => 'RP_BUSY',
+      'Resource cache incomplete.' => 'RP_CACHE_INCOMPLETE',
+      'PHP ZIP extension required.' => 'RP_ZIP_MISSING',
+      'Resource archive checksum or size mismatch.' => 'RP_ARCHIVE_HASH',
+      'Invalid resource ZIP.', 'Unexpected resource ZIP entries.', 'Undeclared, duplicate or wrong-sized resource.', 'Cannot read resource.' => 'RP_ARCHIVE_INVALID',
+      'Extracted resource checksum mismatch.' => 'RP_FILE_HASH',
+      default => 'RP_INTERNAL',
+    };
+  }
+
+  public static function githubStatusCode(int $status): string {
+    return match ($status) {
+      401 => 'RP_GITHUB_401', 403 => 'RP_GITHUB_403', 404 => 'RP_GITHUB_404',
+      429 => 'RP_GITHUB_429', default => 'RP_GITHUB_HTTP',
+    };
+  }
+
+  public static function cacheBase(HostedApp $app,array $package,array $chunk): string {
+    return (new AppDirectory())->getPath().'/.resource-cache/'.$app->id.'/'.$package['id'].'/'.$chunk['sha256'];
+  }
+
+  public static function cacheState(string $base,array $chunk): string {
+    if (!is_file($base.'/.complete')) return 'missing';
+    if (trim((string)file_get_contents($base.'/.complete'))!==$chunk['sha256']) return 'incomplete';
+    foreach ($chunk['files'] as $path=>$file) {
+      if (!is_file($base.'/'.$path)||filesize($base.'/'.$path)!==$file['bytes']) return 'incomplete';
+    }
+    return 'ready';
+  }
+
   private static function prepare(string $base,array $chunk,string $ref,array $binding): void {
     if (!class_exists(\ZipArchive::class)) throw new \RuntimeException('PHP ZIP extension required.');
     $stage=$base.'.stage-'.bin2hex(random_bytes(6));
@@ -161,8 +199,9 @@ final class ResourcePackages {
         'limit_response_size'=>$chunk['bytes']+1,
         'headers'=>['Authorization'=>'Bearer '.$binding['token'],'Accept'=>'application/vnd.github.raw+json','X-GitHub-Api-Version'=>'2022-11-28','User-Agent'=>'KornSW-SpaHost'],
       ]);
-      if(is_wp_error($res)||(int)wp_remote_retrieve_response_code($res)!==200)
-        throw new \RuntimeException('GitHub resource download failed. Check source binding/token and repository access.');
+      if(is_wp_error($res)) throw new \RuntimeException('RP_GITHUB_TRANSPORT');
+      $status=(int)wp_remote_retrieve_response_code($res);
+      if($status!==200) throw new \RuntimeException(self::githubStatusCode($status));
       if(filesize($zipFile)!==$chunk['bytes']||hash_file('sha256',$zipFile)!==$chunk['sha256'])
         throw new \RuntimeException('Resource archive checksum or size mismatch.');
       if($zip->open($zipFile,\ZipArchive::RDONLY)!==true) throw new \RuntimeException('Invalid resource ZIP.');

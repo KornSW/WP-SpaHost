@@ -43,6 +43,7 @@ final class AdminPage {
     add_action('admin_menu', [$this, 'registerMenu']);
     add_filter('plugin_action_links_' . plugin_basename(KORNSW_SPAHOST_FILE), [$this, 'addSettingsLink']);
     add_action('admin_post_kornsw_spahost_save_apps', [$this, 'handleSaveApps']);
+    add_action('admin_post_kornsw_spahost_resource_test', [$this, 'handleResourceTest']);
     add_action('admin_post_kornsw_spahost_resource_source', [$this, 'handleResourceSource']);
     add_action('admin_post_kornsw_spahost_upload', [$this, 'handleUpload']);
     add_action('admin_post_kornsw_spahost_install_demo', [$this, 'handleInstallDemo']);
@@ -161,6 +162,9 @@ final class AdminPage {
           $appUrl = $this->urls->getAppUrl($app->id);
           echo '<br><a href="' . esc_url($appUrl) . '" target="_blank" rel="noopener">' . esc_html($appUrl) . '</a>';
         }
+        if ($app->manifest && $app->manifest->resourcePackages) {
+          echo '<br><a href="'.esc_url($this->pageUrl('apps').'&resourceApp='.rawurlencode($app->id).'#resource-diagnostics').'">Resource diagnostics</a>';
+        }
         echo '<input type="hidden" name="' . esc_attr($fieldPrefix . '[present]') . '" value="1"></td>';
         echo '<td><input type="checkbox" name="' . esc_attr($fieldPrefix . '[enabled]') . '" value="1"' . checked((bool)$override['enabled'], true, false) . '></td>';
 
@@ -233,6 +237,7 @@ final class AdminPage {
     echo '</form>';
 
     $this->renderResourceSources($apps);
+    $this->renderResourceDiagnostics($apps);
     $this->renderBundledDemos();
 
     echo '<h2>' . esc_html__('Shortcodes', 'kornsw-spahost') . '</h2>';
@@ -473,11 +478,40 @@ final class AdminPage {
    * Installs an uploaded ZIP.
    */
 
+  private function renderResourceDiagnostics(array $apps): void {
+    $id=sanitize_key(wp_unslash((string)($_GET['resourceApp']??'')));
+    $app=$apps[$id]??null;
+    if(!$app||!$app->manifest||!$app->manifest->resourcePackages)return;
+    $d=ResourceDiagnostics::snapshot($app,$this->directory);
+    echo '<section id="resource-diagnostics"><h2>Resource diagnostics: '.esc_html($id).'</h2>';
+    echo '<p>Server cache: '.esc_html((string)$d['readyChunks']).' / '.esc_html((string)$d['totalChunks']).' chunks; '.esc_html(size_format($d['readyBytes'])).' / '.esc_html(size_format($d['totalBytes'])).'. Browser offline readiness is separate.</p>';
+    echo '<p>Repository: '.esc_html($d['repository']??'Not configured').' | Token: '.($d['tokenConfigured']?'Configured (not yet verified)':'Missing').' | Protection: '.esc_html($d['protection']).' | Storage writable: '.($d['storageWritable']?'Yes':'No').' | ZIP: '.($d['zipAvailable']?'Yes':'No').'</p>';
+    if($d['lastTest'])echo '<p><strong>Last explicit test: '.esc_html($d['lastTest']['code']).'</strong> '.esc_html($d['lastTest']['detail']).'</p>';
+    echo '<p>Test one chunk using the production download path. This may download and cache that chunk. No credentials appear in this report.</p>';
+    echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="kornsw_spahost_resource_test"><input type="hidden" name="appId" value="'.esc_attr($id).'">';
+    wp_nonce_field('kornsw_spahost_resource_test');
+    echo '<label>Package / chunk <select name="chunk">';
+    foreach($d['chunks'] as $c)echo '<option value="'.esc_attr($c['package'].':'.$c['index']).'">'.esc_html($c['asset'].' — '.$c['state'].' — '.size_format($c['bytes'])).'</option>';
+    echo '</select></label>';
+    submit_button('Test selected resource chunk');
+    echo '</form><details><summary>Copyable diagnostic report (JSON)</summary><textarea readonly rows="18" style="width:100%">'.esc_textarea((string)wp_json_encode($d,JSON_PRETTY_PRINT|JSON_UNESCAPED_SLASHES)).'</textarea></details></section>';
+  }
+
+  public function handleResourceTest(): void {
+    $this->guard('kornsw_spahost_resource_test');
+    $id=sanitize_key(wp_unslash((string)($_POST['appId']??'')));
+    $app=$this->repository->find($id);
+    $chunk=wp_unslash((string)($_POST['chunk']??''));
+    if(!$app||!preg_match('/^([a-z0-9-]+):([0-9]{1,3})$/D',$chunk,$m))wp_die('Invalid resource test.',400);
+    try {ResourceDiagnostics::test($app,$m[1],(int)$m[2]);}catch(\Throwable $e){wp_die('Invalid resource test.',400);}
+    wp_safe_redirect($this->pageUrl('apps').'&resourceApp='.rawurlencode($id).'#resource-diagnostics');exit;
+  }
+
   private function renderResourceSources(array $apps): void {
     foreach ($apps as $app) {
       if (!$app->manifest || !$app->manifest->resourcePackages) continue;
       $binding=\KornSW\SpaHost\Apps\ResourcePackages::binding($app->id);
-      echo '<h2>External resource source: '.esc_html($app->id).'</h2>';
+      echo '<h2>External resource source: '.esc_html($app->id).'</h2><p><a href="'.esc_url($this->pageUrl('apps').'&resourceApp='.rawurlencode($app->id).'#resource-diagnostics').'">Resource diagnostics</a></p>';
       echo '<p>Private GitHub repository, fine-grained token with Contents: Read only. Token is stored server-side in the WordPress database (not encrypted); never shipped to browsers. Approve only trusted packages.</p>';
       echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';
       echo '<input type="hidden" name="action" value="kornsw_spahost_resource_source"><input type="hidden" name="appId" value="'.esc_attr($app->id).'">';

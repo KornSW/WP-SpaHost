@@ -63,7 +63,9 @@ final class AppResponder {
         $file = \KornSW\SpaHost\Apps\ResourcePackages::resolve($app, $found);
         $this->sendStaticFile($app, $file);
       } catch (\Throwable $e) {
-        $this->sendErrorPage(503, 'Resources not ready', 'Resource preparation failed. Check the configured source in SPA Host administration and retry.', $app);
+        $code=\KornSW\SpaHost\Apps\ResourcePackages::errorCode($e);
+        header('X-KornSW-Resource-Error: '.$code);
+        $this->sendErrorPage(503, 'Resources not ready', 'Resource preparation failed ('.$code.'). Open SPA Host > Applications > Resource diagnostics.', $app);
       }
       return;
     }
